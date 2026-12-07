@@ -12,7 +12,8 @@ import plotly.express as px
 import streamlit as st
 
 from app.books import (search_books, cover_url, book_details, recommend, books_i_can_finish, max_pages,
-                       taste_profile, BookSearchError, GENRES)
+                       taste_profile, is_on_list, BookSearchError, GENRES)
+from app.email_service import build_weekly_email, send_email, first_recommendation, EmailError
 from app.planner import (pages_per_day, add_book, remove_book, plan_schedule, check_goal,
                          streak_stats, log_summary, nice_date, days_text, STREAK_MINIMUM)
 from app.storage import (load_reading_list, save_reading_list, load_settings, save_settings,
@@ -69,6 +70,18 @@ def save_reading():
         st.session_state["log_error"] = str(err)
 
 
+def weekly_email():
+    # picking the recommended book once (it's a search, so we don't want to do it on every rerun),
+    # and picking a new one if they added that book to their list since
+    rec = st.session_state.get("email_rec")
+    if "email_rec" not in st.session_state or (rec and is_on_list(rec, reading_list)):
+        with st.spinner("Picking a book to recommend..."):
+            st.session_state["email_rec"] = first_recommendation(reading_list)
+
+    return build_weekly_email(reading_list, log, st.session_state["minutes_per_day"],
+                              st.session_state["minutes_per_page"], st.session_state["email_rec"])
+
+
 def show_book_card(book, button_key, reason=None):
     # one search result (or recommendation): cover, details, and an add button
     on_list = False
@@ -122,8 +135,8 @@ today = date.today()
 st.title("📚 Reading List Planner")
 st.caption("Plan your reading by time, keep your streak going, and find books you can actually finish.")
 
-find_tab, plan_tab, streak_tab, days_tab, recs_tab = st.tabs(
-    ["🔍 Find Books", "📅 My Plan", "🔥 Streaks", "⏳ I Have X Days", "💡 For You"])
+find_tab, plan_tab, streak_tab, days_tab, recs_tab, email_tab = st.tabs(
+    ["🔍 Find Books", "📅 My Plan", "🔥 Streaks", "⏳ I Have X Days", "💡 For You", "📧 Weekly Email"])
 
 #
 # FIND BOOKS
@@ -344,3 +357,33 @@ with recs_tab:
             st.warning(st.session_state["recs_error"])
         for book in st.session_state.get("recs", []):
             show_book_card(book, button_key=f"add_rec_{book['key']}", reason=book["because_you_like"])
+
+#
+# WEEKLY EMAIL
+#
+
+with email_tab:
+    st.markdown("Get your plan for the week in your inbox: the books to read this week, your daily target, "
+                "your streak, and a book we think you'll like.")
+
+    st.text_input("Your email address", placeholder="you@example.com", key="email_to")
+    preview_column, send_column, _ = st.columns([1, 1, 2])
+    preview_clicked = preview_column.button("👀 Preview email")
+    send_clicked = send_column.button("📧 Send email", type="primary")
+
+    if preview_clicked or send_clicked:
+        st.session_state["show_email"] = True
+
+    if send_clicked:
+        subject, html = weekly_email()
+        try:
+            send_email(st.session_state["email_to"], subject, html)
+            st.success(f"Sent! Check {st.session_state['email_to'].strip()} for your reading plan.")
+        except (ValueError, EmailError) as err:
+            st.error(str(err))
+
+    if st.session_state.get("show_email"):
+        subject, html = weekly_email()
+        st.markdown(f"**Subject:** {subject}")
+        with st.container(border=True):
+            st.html(html)
