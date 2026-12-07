@@ -11,7 +11,8 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from app.books import search_books, cover_url, book_details, BookSearchError
+from app.books import (search_books, cover_url, book_details, recommend, books_i_can_finish, max_pages,
+                       taste_profile, BookSearchError, GENRES)
 from app.planner import (pages_per_day, add_book, remove_book, plan_schedule, check_goal,
                          streak_stats, log_summary, STREAK_MINIMUM)
 from app.storage import (load_reading_list, save_reading_list, load_settings, save_settings,
@@ -133,7 +134,8 @@ today = date.today()
 st.title("📚 Reading List Planner")
 st.caption("Plan your reading by time, keep your streak going, and find books you can actually finish.")
 
-find_tab, plan_tab, streak_tab = st.tabs(["🔍 Find Books", "📅 My Plan", "🔥 Streaks"])
+find_tab, plan_tab, streak_tab, days_tab, recs_tab = st.tabs(
+    ["🔍 Find Books", "📅 My Plan", "🔥 Streaks", "⏳ I Have X Days", "💡 For You"])
 
 #
 # FIND BOOKS
@@ -283,3 +285,74 @@ with streak_tab:
                      labels={"date": "Day", "minutes": "Minutes Read", "status": ""})
         fig.add_hline(y=minutes_per_day, line_dash="dash", annotation_text="daily goal")
         st.plotly_chart(fig)
+
+#
+# I HAVE X DAYS
+#
+
+with days_tab:
+    st.markdown("Got a break coming up? Tell us how much time you have, and we'll find well-reviewed books "
+                "you can actually finish.")
+
+    with st.form("days_form"):
+        days_column, minutes_column, genre_column = st.columns(3)
+        days = days_column.number_input("How many days?", min_value=1, max_value=60, value=7, step=1)
+        break_minutes = minutes_column.number_input("Minutes per day", min_value=5, max_value=600,
+                                                    value=minutes_per_day, step=5)
+        genre_choice = genre_column.selectbox("Genre", ["Any genre"] + list(GENRES.keys()))
+        find_clicked = st.form_submit_button("Find books", type="primary")
+
+    if find_clicked:
+        genre = None
+        genre_text = ""
+        if genre_choice != "Any genre":
+            genre = genre_choice
+            genre_text = genre + " "
+        try:
+            with st.spinner("Looking for books..."):
+                st.session_state["days_results"] = books_i_can_finish(days, break_minutes, minutes_per_page,
+                                                                      genre=genre, reading_list=reading_list)
+            st.session_state["days_message"] = (f"{days} days × {break_minutes} minutes a day = up to "
+                                                f"**{max_pages(days, break_minutes, minutes_per_page)} pages**. "
+                                                f"Top rated {genre_text}books you can finish:")
+            st.session_state["days_error"] = None
+        except BookSearchError as err:
+            st.session_state["days_results"] = []
+            st.session_state["days_error"] = str(err)
+
+    if st.session_state.get("days_error"):
+        st.warning(st.session_state["days_error"])
+    elif "days_results" in st.session_state:
+        if len(st.session_state["days_results"]) == 0:
+            st.warning("We couldn't find any books short enough. Try more days or more minutes per day.")
+        else:
+            st.markdown(st.session_state["days_message"])
+            for book in st.session_state["days_results"]:
+                show_book_card(book, button_key=f"add_days_{book['key']}")
+
+#
+# FOR YOU (RECOMMENDATIONS)
+#
+
+with recs_tab:
+    genres = taste_profile(reading_list)
+    if len(genres) == 0:
+        st.info("Add a few books to your reading list first, and we'll recommend books in the genres you like.")
+    else:
+        genre_names = []
+        for genre, count in genres:
+            genre_names.append(genre)
+        st.markdown("Your reading list's genres: **" + ", ".join(genre_names) + "**")
+
+        if st.button("Get recommendations", type="primary"):
+            try:
+                with st.spinner("Finding top rated books in your genres (this takes a few seconds)..."):
+                    st.session_state["recs"] = recommend(reading_list)
+                st.session_state["recs_error"] = None
+            except BookSearchError as err:
+                st.session_state["recs_error"] = str(err)
+
+        if st.session_state.get("recs_error"):
+            st.warning(st.session_state["recs_error"])
+        for book in st.session_state.get("recs", []):
+            show_book_card(book, button_key=f"add_rec_{book['key']}", reason=book["because_you_like"])

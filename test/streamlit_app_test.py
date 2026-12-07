@@ -119,3 +119,29 @@ def test_log_reading(data_folder):
     click(app, "Log reading")
     assert load_log() == {date.today(): 25}
     assert "1 day 🔥" in [metric.value for metric in app.metric]
+
+
+def test_x_days_tab(data_folder, fake_api):
+    fake_api.respond_with("search_scifi_short.json")
+    app = start_app()
+    app.selectbox[0].set_value("Science Fiction")
+    click(app, "Find books")
+    assert not app.exception
+    assert 'subject:"science fiction"' in fake_api.calls[0]["q"]
+    assert "up to **140 pages**" in all_text(app.markdown)  # 7 days x 30 minutes a day (the default) / 1.5
+    assert "**The Hitchhiker's Guide to the Galaxy**" in all_text(app.markdown)
+
+
+def test_for_you_tab(data_folder, fake_api):
+    fake_api.respond_with("search_scifi_short.json")
+    save_reading_list([HAIL_MARY_BOOK])
+    app = start_app()
+    assert "Your reading list's genres: **Science Fiction**" in all_text(app.markdown)
+    click(app, "Get recommendations")
+    assert not app.exception
+    assert "Because you like Science Fiction" in all_text(app.caption)
+
+
+def test_for_you_tab_empty_list(data_folder):
+    app = start_app()
+    assert "Add a few books to your reading list first" in all_text(app.info)

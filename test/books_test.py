@@ -5,10 +5,19 @@
 
 import pytest
 
-from app.books import parse_book, search_books, cover_url, book_details, BookSearchError, DEFAULT_PAGES
+from app.books import (parse_book, search_books, cover_url, book_details, book_genres, taste_profile, recommend,
+                       max_pages, books_i_can_finish, BookSearchError, DEFAULT_PAGES)
 from conftest import load_mock_data
 
 HAIL_MARY_DOCS = load_mock_data("search_hail_mary.json")["docs"]
+
+
+def make_reading_list():
+    # the books from our notebook: The Hobbit, Educated, Atomic Habits, and Project Hail Mary
+    reading_list = []
+    for doc in load_mock_data("list_books.json")["docs"] + HAIL_MARY_DOCS[0:1]:
+        reading_list.append(parse_book(doc))
+    return reading_list
 
 
 def test_parse_book():
@@ -105,3 +114,85 @@ def test_book_details():
     details = book_details(parse_book(HAIL_MARY_DOCS[2]))
     assert "page count unknown" in details
     assert "★" not in details
+
+
+def test_book_genres():
+    subjects = parse_book(HAIL_MARY_DOCS[0])["subjects"]
+    # with only 1 matching subject, a single "Thrillers / Suspense" tag makes it a thriller
+    assert book_genres(subjects, min_matches=1) == ["Science Fiction", "Mystery & Thriller"]
+    # requiring 2 matching subjects fixes that
+    assert book_genres(subjects) == ["Science Fiction"]
+    assert book_genres([]) == []
+
+
+def test_taste_profile():
+    reading_list = make_reading_list()
+    profile = taste_profile(reading_list)
+    assert len(profile) == 5
+    assert ("Fantasy", 1) in profile
+    assert ("Self-Help", 1) in profile
+
+    # adding another sci-fi book makes Science Fiction the top genre
+    reading_list.append({"key": "/works/OL2W", "title": "Another Sci-Fi Book",
+                         "subjects": ["Science fiction", "Fiction, science fiction, general"]})
+    assert taste_profile(reading_list)[0] == ("Science Fiction", 2)
+
+
+def test_recommend(fake_api):
+    fake_api.respond_with("search_scifi_short.json")  # every genre search gets the same saved results
+    reading_list = make_reading_list()
+    reading_list.append({"key": "/works/OL-animal-farm", "title": "Animal Farm", "subjects": []})
+
+    recs = recommend(reading_list)
+
+    assert len(fake_api.calls) == 5  # one search for each of the 5 genres
+    assert fake_api.calls[0]["sort"] == "rating"
+    assert "ratings_count:[100 TO *]" in fake_api.calls[0]["q"]
+    assert 'subject:"science fiction"' in [call["q"].split(" ratings")[0] for call in fake_api.calls]
+
+    # 2 per genre, no repeats, and nothing that's already on the list (like Animal Farm)
+    titles = [book["title"] for book in recs]
+    # (the saved results only have 9 books that aren't on the list, so the last genre only gets 1)
+    assert len(recs) == 9
+    assert len(titles) == len(set(titles))
+    assert "Animal Farm" not in titles
+    for book in recs:
+        assert book["because_you_like"] in ["Fantasy", "Memoir & Biography", "Self-Help", "Business", "Science Fiction"]
+
+
+def test_recommend_empty_list(fake_api):
+    assert recommend([]) == []
+    assert len(fake_api.calls) == 0
+
+
+def test_max_pages():
+    assert max_pages(7, 60, 1.5) == 280
+    assert max_pages(2, 90, 1.5) == 120
+    with pytest.raises(ValueError):
+        max_pages(0, 60, 1.5)
+
+
+def test_books_i_can_finish(fake_api):
+    fake_api.respond_with("search_scifi_short.json")
+    books = books_i_can_finish(7, 60, 1.5, genre="Science Fiction")
+
+    query = fake_api.calls[0]["q"]
+    assert 'subject:"science fiction"' in query
+    assert "number_of_pages_median:[50 TO 280]" in query
+    assert len(books) == 5
+    for book in books:
+        assert book["pages"] <= 280
+
+
+def test_books_i_can_finish_skips_list_books(fake_api):
+    fake_api.respond_with("search_scifi_short.json")
+    reading_list = [{"key": "/works/x", "title": "The Hitchhiker's Guide to the Galaxy"}]
+    books = books_i_can_finish(2, 90, 1.5, reading_list=reading_list)
+    assert "subject:" not in fake_api.calls[0]["q"]
+    assert "The Hitchhiker's Guide to the Galaxy" not in [book["title"] for book in books]
+
+
+def test_books_i_can_finish_not_enough_time(fake_api):
+    # 1 day x 10 minutes = 6 pages, which is too short for any real book
+    assert books_i_can_finish(1, 10, 1.5) == []
+    assert len(fake_api.calls) == 0
