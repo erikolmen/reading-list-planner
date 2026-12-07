@@ -92,7 +92,7 @@ Prototype notebook: https://colab.research.google.com/drive/16DeV2NPdGvzoVvRiQAq
   <tr><th style="width:20%">Entity</th><th>Fields</th><th style="width:22%">Where it's stored</th></tr>
   <tr><td><b>Book</b></td><td>Open Library work key, title, author(s), first publish year, page count, whether the page count is estimated, average rating, number of ratings, cover ID, subjects</td><td>Comes from the API; saved as a row in the reading list</td></tr>
   <tr><td><b>Reading List</b></td><td>An ordered list of Books (the order is the reading order)</td><td><code>data/reading_list.csv</code></td></tr>
-  <tr><td><b>Settings</b></td><td>Minutes per day, minutes per page (reading speed), goal number of books, goal date, start date</td><td><code>data/settings.json</code></td></tr>
+  <tr><td><b>Settings</b></td><td>Minutes per day, minutes per page (reading speed), goal number of books, goal date</td><td><code>data/settings.json</code></td></tr>
   <tr><td><b>Reading Log Entry</b></td><td>Date, minutes read on that date</td><td><code>data/reading_log.csv</code></td></tr>
   <tr><td><b>Schedule Row</b> (calculated, not stored)</td><td>Title, pages, hours to read, days needed, start date, finish date</td><td>Calculated every time from the list + settings</td></tr>
 </table>
@@ -113,7 +113,7 @@ Prototype notebook: https://colab.research.google.com/drive/16DeV2NPdGvzoVvRiQAq
 <ol start="9">
   <li>The system must let the user set minutes per day (5 to 240) and minutes per page (0.5 to 5.0), with defaults of 30 and 1.5.</li>
   <li>The system must calculate pages per day as minutes per day divided by minutes per page, rounded to the nearest page (and at least 1).</li>
-  <li>The system must schedule the books in list order. Each book takes (pages / pages per day) days, rounded up, and starts the day after the previous book finishes. The first book starts on the start date (today by default).</li>
+  <li>The system must schedule the books in list order. Each book takes (pages / pages per day) days, rounded up, and starts the day after the previous book finishes. The first book starts today.</li>
   <li>The system must show the schedule as a table (title, pages, hours to read, days, start, finish) and as a timeline chart.</li>
   <li>Given a goal (number of books and a goal date), the system must show the finish date of the last goal book, whether the user is on track or behind (and by how many days), and the minutes per day needed to finish by the goal date.</li>
 </ol>
