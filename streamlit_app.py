@@ -62,10 +62,16 @@ def remove_from_list(book):
 
 
 def save_reading():
+    log_date = st.session_state["log_date"]
+    minutes = st.session_state["log_minutes"]
+    already_logged = log_date in log
     try:
-        log_minutes(log, st.session_state["log_date"], st.session_state["log_minutes"])
+        log_minutes(log, log_date, minutes)
         save_log(log)
-        st.toast(f"Logged {st.session_state['log_minutes']} minutes. Nice!", icon="🔥")
+        if already_logged:
+            st.toast(f"Updated your reading log for {nice_date(log_date)} to {minutes} minutes.", icon="🔥")
+        else:
+            st.toast(f"Logged {minutes} minutes. Nice!", icon="🔥")
     except ValueError as err:
         st.session_state["log_error"] = str(err)
 
@@ -255,7 +261,8 @@ with streak_tab:
 
     with st.form("log_form"):
         date_column, minutes_column = st.columns(2)
-        date_column.date_input("Date", value=today, max_value=today, key="log_date")
+        date_column.date_input("Date", value=today, max_value=today, key="log_date",
+                           help="Logging the same date again replaces the minutes you entered before.")
         minutes_column.number_input("Minutes read", min_value=0, max_value=600, value=minutes_per_day, step=5,
                                     key="log_minutes")
         st.form_submit_button("Log reading", type="primary", on_click=save_reading)
