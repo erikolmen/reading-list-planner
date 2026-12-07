@@ -68,5 +68,12 @@ def fake_api(monkeypatch):
 
 
 @pytest.fixture
+def data_folder(monkeypatch, tmp_path):
+    # saves to a temporary folder during the tests, so they don't touch the real "data" folder
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    return tmp_path
+
+
+@pytest.fixture
 def connection_error():
     return requests.exceptions.ConnectionError("connection reset")
