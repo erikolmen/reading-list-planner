@@ -14,7 +14,7 @@ import streamlit as st
 from app.books import (search_books, cover_url, book_details, recommend, books_i_can_finish, max_pages,
                        taste_profile, BookSearchError, GENRES)
 from app.planner import (pages_per_day, add_book, remove_book, plan_schedule, check_goal,
-                         streak_stats, log_summary, STREAK_MINIMUM)
+                         streak_stats, log_summary, nice_date, days_text, STREAK_MINIMUM)
 from app.storage import (load_reading_list, save_reading_list, load_settings, save_settings,
                          load_log, save_log, log_minutes)
 
@@ -35,18 +35,6 @@ log = st.session_state["log"]
 
 # 3. HELPER FUNCTIONS
 # (the "on_click" callbacks run before the page reruns, so the page always shows the latest data)
-
-
-def nice_date(day):
-    # like "Dec 7, 2026"
-    return f"{day:%b} {day.day}, {day.year}"
-
-
-def days_text(number):
-    # like "1 day" or "5 days"
-    if number == 1:
-        return "1 day"
-    return f"{number} days"
 
 
 def save_current_settings():

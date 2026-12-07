@@ -5,7 +5,7 @@ from datetime import date, timedelta
 import pytest
 
 from app.planner import (pages_per_day, hours_to_read, add_book, remove_book, plan_schedule,
-                         check_goal, streak_stats, log_summary, books_this_week)
+                         check_goal, streak_stats, log_summary, books_this_week, nice_date, days_text)
 
 START = date(2026, 12, 7)
 
@@ -24,6 +24,17 @@ def make_log(minutes_list, today=START):
     for i in range(len(minutes_list)):
         log[today - timedelta(days=len(minutes_list) - 1 - i)] = minutes_list[i]
     return log
+
+
+def test_nice_date():
+    assert nice_date(START) == "Dec 7, 2026"
+    assert nice_date(date(2027, 2, 22)) == "Feb 22, 2027"
+
+
+def test_days_text():
+    assert days_text(1) == "1 day"
+    assert days_text(0) == "0 days"
+    assert days_text(20) == "20 days"
 
 
 def test_pages_per_day():
