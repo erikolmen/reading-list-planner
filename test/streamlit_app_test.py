@@ -6,7 +6,7 @@
 # every test uses the "data_folder" fixture (so it starts with no saved data and doesn't touch the
 # real data folder), and the ones that search use the "fake_api" fixture (so no internet is needed)
 
-from datetime import date
+from datetime import date, timedelta
 
 from streamlit.testing.v1 import AppTest
 
@@ -103,6 +103,14 @@ def test_plan_tab(data_folder):
     # reading only 5 minutes a day puts the user behind
     app.slider(key="minutes_per_day").set_value(5).run()
     assert "You'd need about" in all_text(app.warning)
+
+
+def test_goal_date_in_the_past(data_folder):
+    save_reading_list([HAIL_MARY_BOOK])
+    app = start_app()
+    app.date_input(key="goal_date").set_value(date.today() - timedelta(days=1)).run()
+    assert "The goal date can't be in the past. Change the goal in the sidebar." in all_text(app.error)
+    assert "Reading Schedule" in all_text(app.subheader)  # the rest of the plan still shows
 
 
 def test_remove_book(data_folder):
