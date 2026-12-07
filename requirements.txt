@@ -1,0 +1,10 @@
+
+# packages used in the app:
+python-dotenv
+requests
+pandas
+plotly
+streamlit
+
+# packages used for testing:
+pytest
