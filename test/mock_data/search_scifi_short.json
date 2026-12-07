@@ -1,0 +1,245 @@
+{
+  "numFound": 38,
+  "docs": [
+    {
+      "author_name": [
+        "Douglas Adams"
+      ],
+      "cover_i": 12986869,
+      "first_publish_year": 1979,
+      "key": "/works/OL2163649W",
+      "number_of_pages_median": 216,
+      "title": "The Hitchhiker's Guide to the Galaxy",
+      "subject": [
+        "comic science fiction",
+        "Vogons",
+        "Humorous fiction",
+        "Imaginary voyages",
+        "wit and humour",
+        "Science Fiction",
+        "Interstellar travel",
+        "Fiction",
+        "Interplanetary voyages",
+        "Open Library Staff Picks"
+      ],
+      "ratings_average": 4.532258,
+      "ratings_count": 186
+    },
+    {
+      "author_name": [
+        "Isaac Asimov"
+      ],
+      "cover_i": 9261324,
+      "first_publish_year": 1953,
+      "key": "/works/OL46309W",
+      "number_of_pages_median": 235,
+      "title": "Second Foundation",
+      "subject": [
+        "Fiction",
+        "Psychohistory",
+        "Life on other planets",
+        "Science fiction",
+        "Fiction, science fiction, general",
+        "American literature",
+        "Psychological fiction",
+        "Vie extraterrestre",
+        "Romans, nouvelles",
+        "Psychohistoire"
+      ],
+      "ratings_average": 4.3472223,
+      "ratings_count": 144
+    },
+    {
+      "author_name": [
+        "Daniel Keyes"
+      ],
+      "cover_i": 12947700,
+      "first_publish_year": 1966,
+      "key": "/works/OL515754W",
+      "number_of_pages_median": 274,
+      "title": "Flowers for Algernon",
+      "subject": [
+        "institutionalization",
+        "phenylketonuria",
+        "award:nebula_award=novel",
+        "Brain",
+        "Surgery",
+        "People with mental disabilities",
+        "Gifted persons",
+        "Fiction",
+        "American Science fiction",
+        "Retrasados mentales"
+      ],
+      "ratings_average": 4.3305783,
+      "ratings_count": 121
+    },
+    {
+      "author_name": [
+        "George Orwell"
+      ],
+      "cover_i": 11261770,
+      "first_publish_year": 1945,
+      "key": "/works/OL1168007W",
+      "number_of_pages_median": 128,
+      "title": "Animal Farm",
+      "subject": [
+        "British and Irish fiction (fictional works by one author)",
+        "classic",
+        "animal drama",
+        "Fiction, political",
+        "English literature: literary criticism",
+        "For National Curriculum Key Stage 4 & GCSE",
+        "Fiction, satire",
+        "English literature",
+        "Fiction",
+        "Literature"
+      ],
+      "ratings_average": 4.181962,
+      "ratings_count": 632
+    },
+    {
+      "author_name": [
+        "Isaac Asimov"
+      ],
+      "cover_i": 12385229,
+      "first_publish_year": 1950,
+      "key": "/works/OL46241W",
+      "number_of_pages_median": 245,
+      "title": "I, Robot",
+      "subject": [
+        "smear campaigns",
+        "supercomputers",
+        "computers",
+        "Frankenstein complex",
+        "hyperspace",
+        "heisenbugs",
+        "asteroids",
+        "Shahada",
+        "space stations",
+        "space-based solar power"
+      ],
+      "ratings_average": 4.255102,
+      "ratings_count": 196
+    },
+    {
+      "author_name": [
+        "Kurt Vonnegut"
+      ],
+      "cover_i": 12727001,
+      "first_publish_year": 1956,
+      "key": "/works/OL98459W",
+      "number_of_pages_median": 200,
+      "title": "Slaughterhouse-Five",
+      "subject": [
+        "American science fiction",
+        "bombing of Dresden",
+        "Open Library staff picks",
+        "military fiction",
+        "World War II",
+        "World War, 1939-1945",
+        "literature and the war",
+        "free will and determinism",
+        "Fiction",
+        "Animals"
+      ],
+      "ratings_average": 4.1654134,
+      "ratings_count": 266
+    },
+    {
+      "author_name": [
+        "Franz Kafka"
+      ],
+      "cover_i": 12820198,
+      "first_publish_year": 1915,
+      "key": "/works/OL498556W",
+      "number_of_pages_median": 89,
+      "title": "Die Verwandlung",
+      "subject": [
+        "Lectures et morceaux choisis",
+        "Fantastique",
+        "Nouvelles",
+        "M\u00e9tamorphose",
+        "Romans",
+        "Famille",
+        "Metamorphosis",
+        "Die Verwandlung",
+        "an interpretation",
+        "Fiction"
+      ],
+      "ratings_average": 4.169082,
+      "ratings_count": 207
+    },
+    {
+      "author_name": [
+        "Arthur C. Clarke"
+      ],
+      "cover_i": 11344400,
+      "first_publish_year": 1968,
+      "key": "/works/OL17365W",
+      "number_of_pages_median": 237,
+      "title": "2001",
+      "subject": [
+        "Human-computer interaction",
+        "Computers",
+        "Fiction",
+        "Science fiction",
+        "Twenty-first century",
+        "Space vehicles",
+        "Long Now Manual for Civilization",
+        "English Science fiction",
+        "Fiction, science fiction, hard science fiction",
+        "Saturn"
+      ],
+      "ratings_average": 4.201613,
+      "ratings_count": 124
+    },
+    {
+      "author_name": [
+        "Oscar Wilde"
+      ],
+      "cover_i": 14314858,
+      "first_publish_year": 1890,
+      "key": "/works/OL8193416W",
+      "number_of_pages_median": 246,
+      "title": "The Picture of Dorian Gray",
+      "subject": [
+        "British and irish fiction (fictional works by one author)",
+        "Conduct of life, fiction",
+        "Fantasy fiction",
+        "Appearance (Philosophy)",
+        "Fiction",
+        "Conduct of life",
+        "Youthfulness",
+        "Portraits",
+        "Apparence (Philosophie)",
+        "Romans, nouvelles"
+      ],
+      "ratings_average": 4.1931033,
+      "ratings_count": 145
+    },
+    {
+      "author_name": [
+        "Isaac Asimov"
+      ],
+      "cover_i": 14612610,
+      "first_publish_year": 1951,
+      "key": "/works/OL46125W",
+      "number_of_pages_median": 240,
+      "title": "Foundation",
+      "subject": [
+        "Psychohistory",
+        "Open Library Staff Picks",
+        "Life on other planets",
+        "Fiction",
+        "Science Fiction",
+        "Long Now Manual for Civilization",
+        "Prophecy",
+        "Historians",
+        "Robots",
+        "Fiction, science fiction, general"
+      ],
+      "ratings_average": 4.07837,
+      "ratings_count": 319
+    }
+  ]
+}
