@@ -8,6 +8,8 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+  # also lets us run the checks by hand, from the "Actions" tab on GitHub
+  workflow_dispatch:
 
 permissions:
   contents: read
