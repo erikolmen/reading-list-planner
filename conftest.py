@@ -12,6 +12,7 @@ import pytest
 import requests
 
 import app.books
+import app.email_service
 
 MOCK_DATA_DIR = os.path.join(os.path.dirname(__file__), "test", "mock_data")
 
@@ -77,3 +78,41 @@ def data_folder(monkeypatch, tmp_path):
 @pytest.fixture
 def connection_error():
     return requests.exceptions.ConnectionError("connection reset")
+
+
+class FakeGmail:
+    # stands in for smtplib.SMTP_SSL so the tests don't send real emails
+
+    def __init__(self):
+        self.logins = []
+        self.sent = []
+        self.error = None  # set this to an error to make the login fail
+
+    def connect(self, server, port, timeout=None):
+        # smtplib.SMTP_SSL(...) gets replaced with this, so it returns the fake server
+        self.server = server
+        return self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        pass
+
+    def login(self, address, password):
+        if self.error:
+            raise self.error
+        self.logins.append((address, password))
+
+    def send_message(self, message):
+        self.sent.append(message)
+
+
+@pytest.fixture
+def fake_gmail(monkeypatch):
+    # pretend credentials, so the tests work the same with or without a real ".env" file
+    monkeypatch.setenv("GMAIL_ADDRESS", "our.app@gmail.com")
+    monkeypatch.setenv("GMAIL_APP_PASSWORD", "fake app password")
+    fake = FakeGmail()
+    monkeypatch.setattr(app.email_service.smtplib, "SMTP_SSL", fake.connect)
+    return fake
