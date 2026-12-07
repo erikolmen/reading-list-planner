@@ -1,0 +1,285 @@
+# this is the "streamlit_app.py" file...
+
+# the web interface for our app. run it with:
+# streamlit run streamlit_app.py
+
+# 1. IMPORTS AT THE TOP
+
+from datetime import date, timedelta
+
+import pandas as pd
+import plotly.express as px
+import streamlit as st
+
+from app.books import search_books, cover_url, book_details, BookSearchError
+from app.planner import (pages_per_day, add_book, remove_book, plan_schedule, check_goal,
+                         streak_stats, log_summary, STREAK_MINIMUM)
+from app.storage import (load_reading_list, save_reading_list, load_settings, save_settings,
+                         load_log, save_log, log_minutes)
+
+# 2. PAGE SETUP AND SAVED DATA
+
+st.set_page_config(page_title="Reading List Planner", page_icon="📚", layout="wide")
+
+# loading the saved data once, when someone opens the app
+# (st.session_state keeps things around while the page reruns after every click)
+if "reading_list" not in st.session_state:
+    st.session_state["reading_list"] = load_reading_list()
+    st.session_state["log"] = load_log()
+    for setting_name, value in load_settings().items():
+        st.session_state[setting_name] = value
+
+reading_list = st.session_state["reading_list"]
+log = st.session_state["log"]
+
+# 3. HELPER FUNCTIONS
+# (the "on_click" callbacks run before the page reruns, so the page always shows the latest data)
+
+
+def nice_date(day):
+    # like "Dec 7, 2026"
+    return f"{day:%b} {day.day}, {day.year}"
+
+
+def days_text(number):
+    # like "1 day" or "5 days"
+    if number == 1:
+        return "1 day"
+    return f"{number} days"
+
+
+def save_current_settings():
+    save_settings({
+        "minutes_per_day": st.session_state["minutes_per_day"],
+        "minutes_per_page": st.session_state["minutes_per_page"],
+        "goal_books": st.session_state["goal_books"],
+        "goal_date": st.session_state["goal_date"],
+    })
+
+
+def add_to_list(book):
+    if add_book(reading_list, book):
+        save_reading_list(reading_list)
+        st.toast(f"Added {book['title']} to your reading list!", icon="✅")
+    else:
+        st.toast(f"{book['title']} is already on your list.", icon="ℹ️")
+
+
+def remove_from_list(book):
+    remove_book(reading_list, book["key"])
+    save_reading_list(reading_list)
+    st.toast(f"Removed {book['title']} from your reading list.", icon="🗑️")
+
+
+def save_reading():
+    try:
+        log_minutes(log, st.session_state["log_date"], st.session_state["log_minutes"])
+        save_log(log)
+        st.toast(f"Logged {st.session_state['log_minutes']} minutes. Nice!", icon="🔥")
+    except ValueError as err:
+        st.session_state["log_error"] = str(err)
+
+
+def show_book_card(book, button_key, reason=None):
+    # one search result (or recommendation): cover, details, and an add button
+    on_list = False
+    for list_book in reading_list:
+        if list_book["key"] == book["key"]:
+            on_list = True
+
+    with st.container(border=True):
+        cover_column, info_column, button_column = st.columns([1, 5, 2])
+        with cover_column:
+            if cover_url(book["cover_id"]):
+                st.image(cover_url(book["cover_id"]), width=70)
+            else:
+                st.markdown("## 📕")  # placeholder if there's no cover
+        with info_column:
+            st.markdown(f"**{book['title']}**")
+            st.caption(book_details(book))
+            if reason:
+                st.caption(f"💡 Because you like {reason}")
+        with button_column:
+            if on_list:
+                st.button("✓ On your list", key=button_key, disabled=True)
+            else:
+                st.button("➕ Add to list", key=button_key, on_click=add_to_list, args=(book,))
+
+
+# 4. SIDEBAR (SETTINGS)
+
+with st.sidebar:
+    st.header("⚙️ Your Settings")
+    st.slider("Minutes you can read per day", min_value=5, max_value=240, step=5,
+              key="minutes_per_day", on_change=save_current_settings)
+    st.number_input("Your reading speed (minutes per page)", min_value=0.5, max_value=5.0, step=0.1,
+                    key="minutes_per_page", on_change=save_current_settings,
+                    help="Most people read a page in about 1-2 minutes. Time yourself reading 5 pages and divide by 5.")
+
+    daily_pages = pages_per_day(st.session_state["minutes_per_day"], st.session_state["minutes_per_page"])
+    st.caption(f"That's about **{daily_pages} pages a day**.")
+
+    st.subheader("🎯 Reading Goal")
+    st.number_input("Number of books", min_value=1, max_value=100, step=1,
+                    key="goal_books", on_change=save_current_settings)
+    st.date_input("Finish by", key="goal_date", on_change=save_current_settings)
+
+minutes_per_day = st.session_state["minutes_per_day"]
+minutes_per_page = st.session_state["minutes_per_page"]
+today = date.today()
+
+# 5. MAIN PAGE
+
+st.title("📚 Reading List Planner")
+st.caption("Plan your reading by time, keep your streak going, and find books you can actually finish.")
+
+find_tab, plan_tab, streak_tab = st.tabs(["🔍 Find Books", "📅 My Plan", "🔥 Streaks"])
+
+#
+# FIND BOOKS
+#
+
+with find_tab:
+    with st.form("search_form"):
+        query = st.text_input("Search by title or author", placeholder='e.g. "project hail mary" or "tolkien"')
+        searched = st.form_submit_button("Search", type="primary")
+
+    if searched:
+        try:
+            st.session_state["search_results"] = search_books(query)
+            st.session_state["search_error"] = None
+        except (ValueError, BookSearchError) as err:
+            st.session_state["search_results"] = []
+            st.session_state["search_error"] = str(err)
+        st.session_state["last_query"] = query.strip()
+
+    if st.session_state.get("search_error"):
+        st.warning(st.session_state["search_error"])
+    elif "search_results" in st.session_state and len(st.session_state["search_results"]) == 0:
+        st.warning(f"No books found for \"{st.session_state['last_query']}\". Try a different title or author.")
+
+    for book in st.session_state.get("search_results", []):
+        show_book_card(book, button_key=f"add_search_{book['key']}")
+
+#
+# MY PLAN
+#
+
+with plan_tab:
+    if len(reading_list) == 0:
+        st.info("Your reading list is empty. Add some books in the 🔍 Find Books tab!")
+    else:
+        schedule = plan_schedule(reading_list, minutes_per_day, minutes_per_page, today)
+
+        # GOAL CHECK
+        try:
+            goal = check_goal(reading_list, minutes_per_day, minutes_per_page, today,
+                              st.session_state["goal_books"], st.session_state["goal_date"])
+            goal_text = f"**Goal: {goal['books']} books by {nice_date(st.session_state['goal_date'])}.** "
+            if goal["on_track"]:
+                st.success(goal_text + f"You're on track to finish on {nice_date(goal['finish_date'])}, "
+                           f"with {days_text(goal['days_difference'])} to spare! 🎉")
+            else:
+                st.warning(goal_text + f"At {minutes_per_day} minutes a day you'd finish on "
+                           f"{nice_date(goal['finish_date'])}, {days_text(goal['days_difference'])} late. "
+                           f"You'd need about **{goal['minutes_needed']} minutes a day** to make it.")
+            if goal["books"] < st.session_state["goal_books"]:
+                st.caption(f"(You only have {goal['books']} books on your list, so the goal check uses those.)")
+        except ValueError as err:
+            st.error(f"{err} Change the goal in the sidebar.")
+
+        # SUMMARY NUMBERS
+        total_hours = 0
+        for row in schedule:
+            total_hours += row["hours_to_read"]
+        books_column, hours_column, finish_column = st.columns(3)
+        books_column.metric("Books on your list", len(reading_list))
+        hours_column.metric("Hours of reading", round(total_hours, 1))
+        finish_column.metric("You'll finish everything on", nice_date(schedule[-1]["finish"]))
+
+        # SCHEDULE TABLE (with a remove button for each book)
+        st.subheader("Reading Schedule")
+        column_sizes = [4, 1, 1, 2, 2, 1]
+        header = st.columns(column_sizes)
+        for column, label in zip(header, ["Book", "Pages", "Hours", "Start", "Finish", ""]):
+            column.markdown(f"**{label}**")
+
+        for book, row in zip(reading_list, schedule):
+            columns = st.columns(column_sizes)
+            columns[0].markdown(f"**{row['title']}**  \n{row['author']}")
+            if book["pages_estimated"]:
+                columns[1].markdown(f"{row['pages']}*")
+            else:
+                columns[1].markdown(str(row["pages"]))
+            columns[2].markdown(str(row["hours_to_read"]))
+            columns[3].markdown(nice_date(row["start"]))
+            columns[4].markdown(nice_date(row["finish"]))
+            columns[5].button("✕", key=f"remove_{row['key']}", help="Remove from list",
+                              on_click=remove_from_list, args=(book,))
+
+        for book in reading_list:
+            if book["pages_estimated"]:
+                st.caption("\\* Open Library doesn't have a page count for this book, so we estimated 300 pages.")
+                break
+
+        # TIMELINE CHART
+        # px.timeline bars stop at the start of the end date, so adding 1 day so the last day shows up
+        end_dates = []
+        for row in schedule:
+            end_dates.append(row["finish"] + timedelta(days=1))
+        chart_data = pd.DataFrame(schedule)
+        chart_data["end"] = end_dates
+        fig = px.timeline(chart_data, x_start="start", x_end="end", y="title", labels={"title": "Book"},
+                          title=f"Reading Timeline ({minutes_per_day} minutes a day)")
+        fig.update_yaxes(autorange="reversed")  # so the first book is at the top
+        st.plotly_chart(fig)
+
+#
+# STREAKS
+#
+
+with streak_tab:
+    st.markdown(f"Log how many minutes you read each day. Any day with at least **{STREAK_MINIMUM} minutes** "
+                "counts toward your streak (and today doesn't break it until it's over).")
+
+    with st.form("log_form"):
+        date_column, minutes_column = st.columns(2)
+        date_column.date_input("Date", value=today, max_value=today, key="log_date")
+        minutes_column.number_input("Minutes read", min_value=0, max_value=600, value=minutes_per_day, step=5,
+                                    key="log_minutes")
+        st.form_submit_button("Log reading", type="primary", on_click=save_reading)
+
+    if st.session_state.get("log_error"):
+        st.error(st.session_state.pop("log_error"))
+
+    streaks = streak_stats(log, today=today)
+    summary = log_summary(log, minutes_per_day)
+
+    current_column, longest_column, minutes_column, goal_column = st.columns(4)
+    current_column.metric("Current streak", days_text(streaks["current"]) + " 🔥")
+    longest_column.metric("Longest streak", days_text(streaks["longest"]))
+    minutes_column.metric("Minutes logged", summary["total_minutes"])
+    goal_column.metric("Days you hit your goal", f"{summary['goal_days']} of {summary['days_logged']}")
+
+    if len(log) == 0:
+        st.info("No reading logged yet. Log today's reading above to start your streak!")
+    else:
+        # READING LOG CHART (last 30 days, including days with nothing logged)
+        chart_rows = []
+        for days_ago in range(29, -1, -1):
+            day = today - timedelta(days=days_ago)
+            minutes = log.get(day, 0)
+            if minutes >= minutes_per_day:
+                status = "hit daily goal"
+            elif minutes >= STREAK_MINIMUM:
+                status = "counts for streak"
+            else:
+                status = "missed"
+            chart_rows.append({"date": day, "minutes": minutes, "status": status})
+
+        colors = {"hit daily goal": "#1f77b4", "counts for streak": "#9ecae1", "missed": "lightgray"}
+        fig = px.bar(pd.DataFrame(chart_rows), x="date", y="minutes", color="status", color_discrete_map=colors,
+                     title="Your Reading Log (last 30 days)",
+                     labels={"date": "Day", "minutes": "Minutes Read", "status": ""})
+        fig.add_hline(y=minutes_per_day, line_dash="dash", annotation_text="daily goal")
+        st.plotly_chart(fig)
