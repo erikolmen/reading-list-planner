@@ -1,0 +1,68 @@
+{
+  "numFound": 32,
+  "docs": [
+    {
+      "author_name": [
+        "Andy Weir"
+      ],
+      "cover_i": 11200092,
+      "first_publish_year": 2021,
+      "key": "/works/OL21745884W",
+      "number_of_pages_median": 496,
+      "title": "Project Hail Mary",
+      "subject": [
+        "hard science-fiction",
+        "science-fiction",
+        "hard sci-fi",
+        "nyt:hardcover-fiction=2021-05-23",
+        "New York Times bestseller",
+        "New York Times reviewed",
+        "Fiction, science fiction, action & adventure",
+        "Fiction, science fiction, hard science fiction",
+        "End of the world",
+        "Fiction",
+        "Astronauts",
+        "Space flight",
+        "Memory disorders",
+        "Survival",
+        "Fin du monde",
+        "Romans, nouvelles",
+        "Astronautes",
+        "Vol spatial",
+        "Habilet\u00e9s de survie",
+        "FICTION / Science Fiction / Action & Adventure",
+        "FICTION / Science Fiction / Hard Science Fiction",
+        "FICTION / Thrillers / Suspense",
+        "Survival after airplane accidents, shipwrecks",
+        "nyt:trade-fiction-paperback=2022-11-13",
+        "Sci-Fi"
+      ],
+      "ratings_average": 4.5365853,
+      "ratings_count": 205
+    },
+    {
+      "author_name": [
+        "Andy Weir"
+      ],
+      "first_publish_year": 2022,
+      "key": "/works/OL36735881W",
+      "number_of_pages_median": 1344,
+      "title": "The Martian / Artemis / Project Hail Mary",
+      "subject": [
+        "Fiction, science fiction, general",
+        "Anthology"
+      ],
+      "ratings_average": 5.0,
+      "ratings_count": 1
+    },
+    {
+      "author_name": [
+        "Unique Summary"
+      ],
+      "first_publish_year": 2021,
+      "key": "/works/OL25960717W",
+      "title": "SUMMARY and REVIEW : PROJECT HAIL MARY",
+      "subject": []
+    }
+  ]
+}
