@@ -82,6 +82,28 @@ def weekly_email():
                               st.session_state["minutes_per_page"], st.session_state["email_rec"])
 
 
+def show_goal_check():
+    # the message at the top of the My Plan tab: on track (green) or behind (yellow)
+    minutes_per_day = st.session_state["minutes_per_day"]
+    try:
+        goal = check_goal(reading_list, minutes_per_day, st.session_state["minutes_per_page"], date.today(),
+                          st.session_state["goal_books"], st.session_state["goal_date"])
+    except ValueError as err:
+        st.error(f"{err} Change the goal in the sidebar.")
+        return
+
+    goal_text = f"**Goal: {goal['books']} books by {nice_date(st.session_state['goal_date'])}.** "
+    if goal["on_track"]:
+        st.success(goal_text + f"You're on track to finish on {nice_date(goal['finish_date'])}, "
+                   f"with {days_text(goal['days_difference'])} to spare! 🎉")
+    else:
+        st.warning(goal_text + f"At {minutes_per_day} minutes a day you'd finish on "
+                   f"{nice_date(goal['finish_date'])}, {days_text(goal['days_difference'])} late. "
+                   f"You'd need about **{goal['minutes_needed']} minutes a day** to make it.")
+    if goal["books"] < st.session_state["goal_books"]:
+        st.caption(f"(You only have {goal['books']} books on your list, so the goal check uses those.)")
+
+
 def show_book_card(book, button_key, reason=None):
     # one search result (or recommendation): cover, details, and an add button
     on_list = False
@@ -174,22 +196,7 @@ with plan_tab:
     else:
         schedule = plan_schedule(reading_list, minutes_per_day, minutes_per_page, today)
 
-        # GOAL CHECK
-        try:
-            goal = check_goal(reading_list, minutes_per_day, minutes_per_page, today,
-                              st.session_state["goal_books"], st.session_state["goal_date"])
-            goal_text = f"**Goal: {goal['books']} books by {nice_date(st.session_state['goal_date'])}.** "
-            if goal["on_track"]:
-                st.success(goal_text + f"You're on track to finish on {nice_date(goal['finish_date'])}, "
-                           f"with {days_text(goal['days_difference'])} to spare! 🎉")
-            else:
-                st.warning(goal_text + f"At {minutes_per_day} minutes a day you'd finish on "
-                           f"{nice_date(goal['finish_date'])}, {days_text(goal['days_difference'])} late. "
-                           f"You'd need about **{goal['minutes_needed']} minutes a day** to make it.")
-            if goal["books"] < st.session_state["goal_books"]:
-                st.caption(f"(You only have {goal['books']} books on your list, so the goal check uses those.)")
-        except ValueError as err:
-            st.error(f"{err} Change the goal in the sidebar.")
+        show_goal_check()
 
         # SUMMARY NUMBERS
         total_hours = 0
@@ -202,9 +209,9 @@ with plan_tab:
 
         # SCHEDULE TABLE (with a remove button for each book)
         st.subheader("Reading Schedule")
-        column_sizes = [4, 1, 1, 2, 2, 1]
+        column_sizes = [4, 1, 1, 1, 2, 2, 1]
         header = st.columns(column_sizes)
-        for column, label in zip(header, ["Book", "Pages", "Hours", "Start", "Finish", ""]):
+        for column, label in zip(header, ["Book", "Pages", "Hours", "Days", "Start", "Finish", ""]):
             column.markdown(f"**{label}**")
 
         for book, row in zip(reading_list, schedule):
@@ -215,9 +222,10 @@ with plan_tab:
             else:
                 columns[1].markdown(str(row["pages"]))
             columns[2].markdown(str(row["hours_to_read"]))
-            columns[3].markdown(nice_date(row["start"]))
-            columns[4].markdown(nice_date(row["finish"]))
-            columns[5].button("✕", key=f"remove_{row['key']}", help="Remove from list",
+            columns[3].markdown(str(row["days"]))
+            columns[4].markdown(nice_date(row["start"]))
+            columns[5].markdown(nice_date(row["finish"]))
+            columns[6].button("✕", key=f"remove_{row['key']}", help="Remove from list",
                               on_click=remove_from_list, args=(book,))
 
         for book in reading_list:

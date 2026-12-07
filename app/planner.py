@@ -135,7 +135,7 @@ def check_goal(reading_list, minutes_per_day, minutes_per_page, start_date, goal
     if goal_books < 1:
         raise ValueError("The goal needs to be at least 1 book.")
     if goal_date < start_date:
-        raise ValueError("The goal date can't be before the start date.")
+        raise ValueError("The goal date can't be in the past.")
 
     goal_list = reading_list[0:goal_books]
     if len(goal_list) == 0:
