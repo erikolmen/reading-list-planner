@@ -104,6 +104,24 @@ def search_books(query, limit=10, sort=None):
     return books
 
 
+def book_details(book):
+    """
+    Params: book (dict) a book from search_books()
+
+    Returns: (str) a short line about the book, like "Andy Weir · 2021 · 496 pages · ★ 4.54 (203 ratings)"
+    """
+    details = [book["author"]]
+    if book["year"]:
+        details.append(str(book["year"]))
+    if book["pages_estimated"]:
+        details.append("page count unknown")
+    else:
+        details.append(f"{book['pages']} pages")
+    if book["rating"]:
+        details.append(f"★ {book['rating']} ({book['num_ratings']} ratings)")
+    return " · ".join(details)
+
+
 def cover_url(cover_id):
     """
     Params: cover_id (int) the "cover_id" of a book, or None
