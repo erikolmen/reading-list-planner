@@ -15,6 +15,22 @@ STREAK_MINIMUM = 10  # minutes you need to read for a day to count toward your s
 # 3. FUNCTIONS
 
 
+def nice_date(day):
+    """
+    Returns: (str) a date that's easy to read, like "Dec 7, 2026"
+    """
+    return f"{day:%b} {day.day}, {day.year}"
+
+
+def days_text(number):
+    """
+    Returns: (str) like "1 day" or "5 days"
+    """
+    if number == 1:
+        return "1 day"
+    return f"{number} days"
+
+
 def pages_per_day(minutes_per_day, minutes_per_page):
     """
     Converts minutes a day into pages a day, using the reader's speed.

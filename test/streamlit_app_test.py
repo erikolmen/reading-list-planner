@@ -145,3 +145,34 @@ def test_for_you_tab(data_folder, fake_api):
 def test_for_you_tab_empty_list(data_folder):
     app = start_app()
     assert "Add a few books to your reading list first" in all_text(app.info)
+
+
+def test_weekly_email_tab(data_folder, fake_api, fake_gmail):
+    fake_api.respond_with("search_scifi_short.json")
+    save_reading_list([HAIL_MARY_BOOK])
+    app = start_app()
+    app.text_input(key="email_to").input("reader@georgetown.edu")
+    click(app, "📧 Send email")
+    assert not app.exception
+    assert "Sent! Check reader@georgetown.edu" in all_text(app.success)
+
+    message = fake_gmail.sent[0]
+    assert message["To"] == "reader@georgetown.edu"
+    assert "<b>Project Hail Mary</b>" in message.get_content()
+    assert "Something new to try" in message.get_content()
+
+
+def test_weekly_email_bad_address(data_folder, fake_gmail):
+    app = start_app()
+    app.text_input(key="email_to").input("reader@georgetown")
+    click(app, "📧 Send email")
+    assert "Please enter a valid email address" in all_text(app.error)
+    assert fake_gmail.sent == []
+
+
+def test_weekly_email_not_set_up(data_folder, fake_gmail, monkeypatch):
+    monkeypatch.delenv("GMAIL_ADDRESS")
+    app = start_app()
+    app.text_input(key="email_to").input("reader@georgetown.edu")
+    click(app, "📧 Send email")
+    assert "Email isn't set up yet" in all_text(app.error)
