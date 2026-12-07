@@ -1,0 +1,121 @@
+# this is the "test/streamlit_app_test.py" file...
+
+# testing the web interface, using streamlit's built-in testing tool. see:
+# ... https://docs.streamlit.io/develop/api-reference/app-testing
+
+# every test uses the "data_folder" fixture (so it starts with no saved data and doesn't touch the
+# real data folder), and the ones that search use the "fake_api" fixture (so no internet is needed)
+
+from datetime import date
+
+from streamlit.testing.v1 import AppTest
+
+from app.books import parse_book
+from app.storage import save_reading_list, load_reading_list, load_log
+from conftest import load_mock_data
+
+HAIL_MARY_BOOK = parse_book(load_mock_data("search_hail_mary.json")["docs"][0])
+
+
+def start_app():
+    app = AppTest.from_file("../streamlit_app.py", default_timeout=30)
+    app.run()
+    assert not app.exception
+    return app
+
+
+def click(app, label):
+    # clicks the first button with this label, then reruns the page
+    for button in app.button:
+        if button.label == label:
+            button.click().run()
+            return app
+    raise AssertionError(f"No button labeled {label}")
+
+
+def search(app, query):
+    app.text_input[0].input(query)
+    return click(app, "Search")
+
+
+def all_text(elements):
+    text = ""
+    for element in elements:
+        text += str(element.value) + "\n"
+    return text
+
+
+def test_app_loads(data_folder):
+    app = start_app()
+    assert app.title[0].value == "📚 Reading List Planner"
+    assert "Your reading list is empty" in all_text(app.info)
+    assert "No reading logged yet" in all_text(app.info)
+
+    # default settings in the sidebar
+    assert app.slider(key="minutes_per_day").value == 30
+    assert app.number_input(key="minutes_per_page").value == 1.5
+
+
+def test_search_and_add_book(data_folder, fake_api):
+    app = search(start_app(), "project hail mary")
+    assert not app.exception
+    assert "**Project Hail Mary**" in all_text(app.markdown)
+    assert fake_api.calls[0]["q"] == "project hail mary"
+
+    # adding the first result saves it to the reading list file
+    app.button(key=f"add_search_{HAIL_MARY_BOOK['key']}").click().run()
+    saved = load_reading_list()
+    assert len(saved) == 1
+    assert saved[0]["title"] == "Project Hail Mary"
+
+    # now it says it's on the list instead of showing the add button again
+    assert app.button(key=f"add_search_{HAIL_MARY_BOOK['key']}").label == "✓ On your list"
+
+
+def test_empty_search(data_folder, fake_api):
+    app = search(start_app(), "   ")
+    assert "Please enter a title or author" in all_text(app.warning)
+    assert len(fake_api.calls) == 0
+
+
+def test_no_results(data_folder, fake_api):
+    fake_api.respond_with({"numFound": 0, "docs": []})
+    app = search(start_app(), "xqzzvvbnm")
+    assert "No books found" in all_text(app.warning)
+
+
+def test_api_down(data_folder, fake_api, connection_error):
+    fake_api.respond_with(connection_error)
+    app = search(start_app(), "the hobbit")
+    assert "Couldn't reach Open Library" in all_text(app.warning)
+
+
+def test_plan_tab(data_folder):
+    save_reading_list([HAIL_MARY_BOOK])
+    app = start_app()
+    assert "Reading Schedule" in all_text(app.subheader)
+    assert app.metric[0].value == "1"  # books on the list
+    assert app.metric[1].value == "12.4"  # hours of reading (496 pages * 1.5 minutes)
+
+    # one 496 page book at 20 pages a day takes 25 days, so the default 45 day goal is on track
+    assert "You're on track" in all_text(app.success)
+
+    # reading only 5 minutes a day puts the user behind
+    app.slider(key="minutes_per_day").set_value(5).run()
+    assert "You'd need about" in all_text(app.warning)
+
+
+def test_remove_book(data_folder):
+    save_reading_list([HAIL_MARY_BOOK])
+    app = start_app()
+    app.button(key=f"remove_{HAIL_MARY_BOOK['key']}").click().run()
+    assert load_reading_list() == []
+    assert "Your reading list is empty" in all_text(app.info)
+
+
+def test_log_reading(data_folder):
+    app = start_app()
+    app.number_input(key="log_minutes").set_value(25)
+    click(app, "Log reading")
+    assert load_log() == {date.today(): 25}
+    assert "1 day 🔥" in [metric.value for metric in app.metric]

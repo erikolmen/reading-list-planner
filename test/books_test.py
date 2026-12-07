@@ -5,7 +5,7 @@
 
 import pytest
 
-from app.books import parse_book, search_books, cover_url, BookSearchError, DEFAULT_PAGES
+from app.books import parse_book, search_books, cover_url, book_details, BookSearchError, DEFAULT_PAGES
 from conftest import load_mock_data
 
 HAIL_MARY_DOCS = load_mock_data("search_hail_mary.json")["docs"]
@@ -93,3 +93,15 @@ def test_cover_url():
     assert cover_url(12345) == "https://covers.openlibrary.org/b/id/12345-M.jpg"
     assert cover_url(12345.0) == "https://covers.openlibrary.org/b/id/12345-M.jpg"
     assert cover_url(None) is None
+
+
+def test_book_details():
+    book = parse_book(HAIL_MARY_DOCS[0])
+    details = book_details(book)
+    assert details.startswith("Andy Weir · 2021 · 496 pages · ★ ")
+    assert "ratings)" in details
+
+    # the summary book has no page count or rating
+    details = book_details(parse_book(HAIL_MARY_DOCS[2]))
+    assert "page count unknown" in details
+    assert "★" not in details
