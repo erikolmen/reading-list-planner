@@ -15,7 +15,8 @@ from app.books import (search_books, cover_url, book_details, recommend, books_i
                        favorite_genres_first, is_on_list, BookSearchError, GENRES)
 from app.email_service import build_weekly_email, send_email, first_recommendation, EmailError
 from app.planner import (pages_per_day, add_book, remove_book, plan_schedule, check_goal,
-                         streak_stats, log_summary, log_entries, nice_date, days_text, STREAK_MINIMUM)
+                         streak_stats, log_summary, log_entries, nice_date, days_text, books_text,
+                         STREAK_MINIMUM)
 from app.storage import (load_reading_list, save_reading_list, load_settings, save_settings,
                          load_log, save_log, log_minutes)
 
@@ -99,7 +100,7 @@ def show_goal_check():
         st.error(f"{err} Change the goal in the sidebar.")
         return
 
-    goal_text = f"**Goal: {goal['books']} books by {nice_date(st.session_state['goal_date'])}.** "
+    goal_text = f"**Goal: {books_text(goal['books'])} by {nice_date(st.session_state['goal_date'])}.** "
     if goal["on_track"]:
         st.success(goal_text + f"You're on track to finish on {nice_date(goal['finish_date'])}, "
                    f"with {days_text(goal['days_difference'])} to spare! 🎉")
@@ -108,7 +109,7 @@ def show_goal_check():
                    f"{nice_date(goal['finish_date'])}, {days_text(goal['days_difference'])} late. "
                    f"You'd need about **{goal['minutes_needed']} minutes a day** to make it.")
     if goal["books"] < st.session_state["goal_books"]:
-        st.caption(f"(You only have {goal['books']} books on your list, so the goal check uses those.)")
+        st.caption(f"(You only have {books_text(goal['books'])} on your list, so the goal check uses those.)")
 
 
 def show_book_card(book, button_key, reason=None):

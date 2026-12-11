@@ -26,7 +26,7 @@ def test_build_weekly_email():
     subject, html = build_weekly_email(READING_LIST, LOG, 30, 1.5, today=TODAY)
     assert subject == "Your reading plan for the week of Dec 7, 2026"
     assert "<b>30 minutes</b> (about 20 pages) a day" in html
-    assert "<b>3 days</b> reading streak" in html
+    assert "You've read <b>3 days in a row</b>" in html
 
     # only Project Hail Mary is this week (Dec 7 - Dec 31), and it doesn't finish this week
     assert "<b>Project Hail Mary</b> by Andy Weir: Dec 7, 2026 to Dec 31, 2026" in html

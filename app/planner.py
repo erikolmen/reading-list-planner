@@ -31,6 +31,15 @@ def days_text(number):
     return f"{number} days"
 
 
+def books_text(number):
+    """
+    Returns: (str) like "1 book" or "4 books"
+    """
+    if number == 1:
+        return "1 book"
+    return f"{number} books"
+
+
 def pages_per_day(minutes_per_day, minutes_per_page):
     """
     Converts minutes a day into pages a day, using the reader's speed.

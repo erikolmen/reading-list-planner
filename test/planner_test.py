@@ -6,7 +6,7 @@ import pytest
 
 from app.planner import (pages_per_day, hours_to_read, add_book, remove_book, plan_schedule,
                          check_goal, streak_stats, log_summary, log_entries, books_this_week, nice_date,
-                         days_text)
+                         days_text, books_text)
 
 START = date(2026, 12, 7)
 
@@ -36,6 +36,11 @@ def test_days_text():
     assert days_text(1) == "1 day"
     assert days_text(0) == "0 days"
     assert days_text(20) == "20 days"
+
+
+def test_books_text():
+    assert books_text(1) == "1 book"
+    assert books_text(4) == "4 books"
 
 
 def test_pages_per_day():

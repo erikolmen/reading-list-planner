@@ -72,7 +72,7 @@ def build_weekly_email(reading_list, log, minutes_per_day, minutes_per_page, rec
 
     current_streak = streak_stats(log, today=today)["current"]
     if current_streak > 0:
-        html += f"<p>🔥 You're on a <b>{days_text(current_streak)}</b> reading streak. Keep it going!</p>"
+        html += f"<p>🔥 You've read <b>{days_text(current_streak)} in a row</b>. Keep the streak going!</p>"
     else:
         html += "<p>🔥 Read at least 10 minutes today to start a new reading streak!</p>"
 
