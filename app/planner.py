@@ -223,6 +223,29 @@ def log_summary(log, minutes_per_day):
     }
 
 
+def log_entries(log, minutes_per_day, minimum=STREAK_MINIMUM):
+    """
+    Turns the reading log into rows for the table in the Reading Log tab.
+
+    Params:
+        log (dict) minutes read on each date, like {date(2026, 12, 7): 30}
+        minutes_per_day (int) the user's daily goal
+        minimum (int) minutes needed for a day to count toward the streak
+
+    Returns: (list of dict) one row per day logged, newest first,
+        like [{"date": date(2026, 12, 7), "minutes": 30, "hit_goal": True, "counts_for_streak": True}]
+    """
+    rows = []
+    for day in sorted(log.keys(), reverse=True):
+        rows.append({
+            "date": day,
+            "minutes": log[day],
+            "hit_goal": log[day] >= minutes_per_day,
+            "counts_for_streak": log[day] >= minimum,
+        })
+    return rows
+
+
 def books_this_week(schedule, today=None):
     """
     Returns: (list of dict) the books in the schedule that the user is reading in the next 7 days
