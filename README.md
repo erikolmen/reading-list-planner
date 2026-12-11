@@ -12,12 +12,12 @@ The web app has these tabs (plus a sidebar with your settings):
 
 | Tab | Description |
 | --- | --- |
-| Sidebar | Set how many minutes a day you can read, your reading speed (minutes per page), and a goal (like 4 books by a certain date) |
+| Sidebar | Set how many minutes a day you can read, your reading speed (minutes per page), a goal (like 4 books by a certain date), and the genres you like |
 | 🔍 Find Books | Search Open Library by title or author, and add books to your reading list |
 | 📅 My Plan | Your reading schedule (start and finish dates for each book), a timeline chart, and whether you're on track for your goal (and how many minutes a day you'd need if you're not) |
-| 🔥 Streaks | Log the minutes you read each day, and see your current streak, longest streak, and a chart of the last 30 days |
+| 📖 Reading Log | Log the minutes you read each day, see every day you've logged in a table, your current and longest streak, and a chart of the last 30 days |
 | ⏳ I Have X Days | Enter how many days you have (like a week of break) and get top rated books short enough to finish, optionally in a genre |
-| 💡 For You | Recommendations of top rated books in the genres on your reading list |
+| 💡 For You | Recommendations of top rated books in the genres you picked in the sidebar and the genres on your reading list |
 | 📧 Weekly Email | Preview and send an email with this week's books, your daily target, your streak, and a recommended book |
 
 Your reading list, settings, and reading log are saved in the "data" folder, so they're still there next time you open the app.
