@@ -67,13 +67,20 @@ def test_build_weekly_email_escapes_titles():
 def test_send_email(fake_gmail):
     send_email("  reader@georgetown.edu ", "Test Subject", "<p>Hello</p>")
     assert fake_gmail.server == "smtp.gmail.com"
-    assert fake_gmail.logins == [("our.app@gmail.com", "fake app password")]
+    assert fake_gmail.logins == [("our.app@gmail.com", "fakeapppassword")]  # the spaces get taken out
 
     message = fake_gmail.sent[0]
     assert message["To"] == "reader@georgetown.edu"
     assert message["From"] == "our.app@gmail.com"
     assert message["Subject"] == "Test Subject"
     assert message.get_content_type() == "text/html"
+
+
+def test_send_email_password_with_spaces(fake_gmail, monkeypatch):
+    # google shows app passwords with spaces, so it's easy to paste them in that way
+    monkeypatch.setenv("GMAIL_APP_PASSWORD", "abcd efgh ijkl mnop")
+    send_email("reader@georgetown.edu", "Test Subject", "<p>Hello</p>")
+    assert fake_gmail.logins == [("our.app@gmail.com", "abcdefghijklmnop")]
 
 
 def test_send_email_invalid_address(fake_gmail):

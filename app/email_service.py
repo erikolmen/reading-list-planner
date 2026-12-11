@@ -100,6 +100,8 @@ def send_email(recipient, subject, html):
     # getting these here (instead of at the top) so the tests can change them
     sender = os.getenv("GMAIL_ADDRESS")
     password = os.getenv("GMAIL_APP_PASSWORD")
+    if password:
+        password = password.replace(" ", "")  # google shows the app password with spaces, like "abcd efgh ijkl mnop"
     if not sender or not password:
         raise EmailError("Email isn't set up yet. Add GMAIL_ADDRESS and GMAIL_APP_PASSWORD to the .env file "
                          "(see the README).")
