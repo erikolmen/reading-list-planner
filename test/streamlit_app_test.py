@@ -208,3 +208,21 @@ def test_weekly_email_not_set_up(data_folder, fake_gmail, monkeypatch):
     app.text_input(key="email_to").input("reader@georgetown.edu")
     click(app, "📧 Send email")
     assert "Email isn't set up yet" in all_text(app.error)
+
+
+def test_website_mode(data_folder, fake_gmail, monkeypatch):
+    monkeypatch.setenv("WEBSITE_MODE", "true")
+    app = start_app()
+    assert "only kept while this tab is open" in all_text(app.markdown)
+
+    # the app still works for this visitor...
+    app.number_input(key="log_minutes").set_value(25)
+    click(app, "Log reading")
+    assert "1 day 🔥" in [metric.value for metric in app.metric]
+    # ...but nothing gets saved to a file that other visitors would see
+    assert list(data_folder.iterdir()) == []
+
+    # and there's no send button, so nobody can send emails from our account
+    labels = [button.label for button in app.button]
+    assert "📧 Send email" not in labels
+    assert "sending is turned off on the website" in all_text(app.info)
