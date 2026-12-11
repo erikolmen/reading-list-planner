@@ -4,6 +4,8 @@ A web app that turns "I want to read more" into an actual plan. Add books, say h
 
 Built with Python, Streamlit, and the [Open Library API](https://openlibrary.org/developers/api).
 
+**Try it out: https://reading-list-planner.streamlit.app/** (see [Deployment](#deployment) for how the website version works)
+
 See our [requirements document](docs/requirements.pdf) for the full plan (user stories, requirements, and wireframes), and our [Colab notebook](https://colab.research.google.com/drive/16DeV2NPdGvzoVvRiQAqoYSXcromjyVTG) for how we explored the API first.
 
 ## Features
@@ -95,7 +97,7 @@ python -m app.email_service
 
 ## Deployment
 
-We deploy the app for free on [Streamlit Community Cloud](https://streamlit.io/cloud):
+Our app is live at https://reading-list-planner.streamlit.app/. We deploy it for free on [Streamlit Community Cloud](https://streamlit.io/cloud):
 
 1. Sign in to Streamlit Community Cloud with GitHub, and click "Create app".
 2. Choose this repo, the `main` branch, and `streamlit_app.py` as the main file.
