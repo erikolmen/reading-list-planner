@@ -28,6 +28,16 @@ DEFAULT_SETTINGS = {
 # 3. FUNCTIONS
 
 
+def on_website():
+    """
+    On the public website we set WEBSITE_MODE to "true" (in the "Secrets" box on Streamlit Community Cloud).
+    Then each visitor's data only stays in their own browser tab, instead of everyone sharing the same files.
+
+    Returns: (bool) whether the app is running as the public website
+    """
+    return os.getenv("WEBSITE_MODE", default="false").lower() == "true"
+
+
 def data_dir():
     # the folder we save to (the tests change this with the DATA_DIR environment variable,
     # so they don't touch your real data)
@@ -51,6 +61,8 @@ def save_reading_list(reading_list):
     """
     Params: reading_list (list of dict) the books, in reading order
     """
+    if on_website():
+        return  # not saving to a file that every visitor would share
     with open(data_filepath("reading_list.csv"), "w", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=BOOK_COLUMNS, extrasaction="ignore")
         writer.writeheader()
@@ -64,6 +76,8 @@ def load_reading_list():
     """
     Returns: (list of dict) the saved books, or an empty list if nothing has been saved yet
     """
+    if on_website():
+        return []
     filepath = data_filepath("reading_list.csv")
     if not os.path.isfile(filepath):
         return []
@@ -91,6 +105,8 @@ def save_settings(settings):
     Params: settings (dict) like {"minutes_per_day": 30, "minutes_per_page": 1.5, "goal_books": 4,
         "goal_date": date(2027, 1, 21), "favorite_genres": ["Fantasy"]}
     """
+    if on_website():
+        return
     settings_to_save = dict(settings)
     settings_to_save["goal_date"] = settings["goal_date"].isoformat()  # dates can't go in JSON directly
     with open(data_filepath("settings.json"), "w") as file:
@@ -109,6 +125,8 @@ def load_settings():
         "favorite_genres": list(DEFAULT_SETTINGS["favorite_genres"]),
     }
 
+    if on_website():
+        return settings
     filepath = data_filepath("settings.json")
     if os.path.isfile(filepath):
         with open(filepath) as file:
@@ -130,6 +148,8 @@ def save_log(log):
     """
     Params: log (dict) minutes read on each date, like {date(2026, 12, 7): 30}
     """
+    if on_website():
+        return
     with open(data_filepath("reading_log.csv"), "w", newline="") as file:
         writer = csv.writer(file)
         writer.writerow(["date", "minutes"])
@@ -141,6 +161,8 @@ def load_log():
     """
     Returns: (dict) the saved reading log, like {date(2026, 12, 7): 30}, or {} if nothing is saved yet
     """
+    if on_website():
+        return {}
     filepath = data_filepath("reading_log.csv")
     if not os.path.isfile(filepath):
         return {}
