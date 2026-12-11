@@ -18,7 +18,7 @@ from app.planner import (pages_per_day, add_book, remove_book, plan_schedule, ch
                          streak_stats, log_summary, log_entries, nice_date, days_text, books_text,
                          STREAK_MINIMUM)
 from app.storage import (load_reading_list, save_reading_list, load_settings, save_settings,
-                         load_log, save_log, log_minutes)
+                         load_log, save_log, log_minutes, on_website)
 
 # 2. PAGE SETUP AND SAVED DATA
 
@@ -186,9 +186,14 @@ with st.expander("ℹ️ How it works", expanded=len(reading_list) == 0):
    in that time.
 6. **💡 For You:** get recommendations in the genres you like.
 7. **📧 Weekly Email:** get this week's plan sent to your inbox.
-
-Your reading list, settings, and reading log are saved, so they'll still be here next time you open the app.
 """)
+    if on_website():
+        st.markdown("**Note:** on this website, your reading list, settings, and log are only kept while this tab "
+                    "is open (so nobody else can see them). To save them for next time, run the app on your own "
+                    "computer (see our [GitHub repo](https://github.com/erikolmen/reading-list-planner)).")
+    else:
+        st.markdown("Your reading list, settings, and reading log are saved, so they'll still be here next time "
+                    "you open the app.")
 
 find_tab, plan_tab, log_tab, days_tab, recs_tab, email_tab = st.tabs(
     ["🔍 Find Books", "📅 My Plan", "📖 Reading Log", "⏳ I Have X Days", "💡 For You", "📧 Weekly Email"])
@@ -426,7 +431,13 @@ with email_tab:
     st.text_input("Your email address", placeholder="you@example.com", key="email_to")
     preview_column, send_column, _ = st.columns([1, 1, 2])
     preview_clicked = preview_column.button("👀 Preview email")
-    send_clicked = send_column.button("📧 Send email", type="primary")
+    if on_website():
+        # anyone can use the website, so sending is turned off (nobody can send emails from our gmail account)
+        send_clicked = False
+        st.info("You can preview the email here, but sending is turned off on the website. To get it in your inbox, "
+                "run the app on your own computer with your Gmail set up (see our README).")
+    else:
+        send_clicked = send_column.button("📧 Send email", type="primary")
 
     if preview_clicked or send_clicked:
         st.session_state["show_email"] = True

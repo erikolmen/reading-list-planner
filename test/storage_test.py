@@ -85,3 +85,24 @@ def test_log_minutes_invalid():
     with pytest.raises(ValueError):
         log_minutes(log, date.today() + timedelta(days=1), 30)
     assert log == {}
+
+
+def test_website_mode(data_folder, monkeypatch):
+    # on the website, nothing gets saved to files (so visitors don't share one reading list)
+    monkeypatch.setenv("WEBSITE_MODE", "true")
+    book = parse_book(load_mock_data("search_hail_mary.json")["docs"][0])
+    save_reading_list([book])
+    save_log({date(2026, 12, 7): 30})
+    save_settings({"minutes_per_day": 45, "minutes_per_page": 2.0, "goal_books": 6, "goal_date": date(2027, 3, 1),
+                   "favorite_genres": ["Fantasy"]})
+    assert list(data_folder.iterdir()) == []  # no files
+    assert load_reading_list() == []
+    assert load_log() == {}
+    assert load_settings()["minutes_per_day"] == 30  # the default
+
+
+def test_website_mode_ignores_saved_files(data_folder, monkeypatch):
+    # even if there are files from before, the website doesn't show them to visitors
+    save_log({date(2026, 12, 7): 30})
+    monkeypatch.setenv("WEBSITE_MODE", "true")
+    assert load_log() == {}
