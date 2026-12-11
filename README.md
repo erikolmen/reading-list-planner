@@ -95,20 +95,24 @@ python -m app.email_service
 
 ## Deployment
 
-The web app can be deployed for free to [Streamlit Community Cloud](https://streamlit.io/cloud):
+We deploy the app for free on [Streamlit Community Cloud](https://streamlit.io/cloud):
 
 1. Sign in to Streamlit Community Cloud with GitHub, and click "Create app".
 2. Choose this repo, the `main` branch, and `streamlit_app.py` as the main file.
-3. Under "Advanced settings", pick Python 3.11, and paste the email credentials into the "Secrets" box (same as the ".env" file, Streamlit makes them available as environment variables):
+3. Under "Advanced settings", paste this into the "Secrets" box (Streamlit makes it available as an environment variable):
 
 ```toml
-GMAIL_ADDRESS = "your.address@gmail.com"
-GMAIL_APP_PASSWORD = "abcdefghijklmnop"
+WEBSITE_MODE = "true"
 ```
 
 Each push to the `main` branch updates the deployed app.
 
-NOTE: the deployed app saves data to files on Streamlit's server, which get reset when the app restarts, and everyone using the deployed app shares the same reading list. That's fine for a demo, but for real use we'd need user accounts and a database (see "Out of Scope" in our requirements document).
+`WEBSITE_MODE` makes the public website safe for anyone to use:
+
+  + **Each visitor's data stays in their own browser tab.** The website doesn't save anything to files, so visitors don't share (or see) each other's reading list, settings, or log. The tradeoff is that the data goes away when the tab is closed. To keep it for next time, run the app on your own computer (see "Setup" above).
+  + **Sending email is turned off.** Anyone can use the website, so we don't put our Gmail credentials on it (that would let strangers send emails from our account). Visitors can still preview the weekly email.
+
+For real use by lots of people, we'd need user accounts and a database (see "Out of Scope" in our requirements document).
 
 ## Testing
 
