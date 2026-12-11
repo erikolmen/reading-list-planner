@@ -6,7 +6,7 @@
 import pytest
 
 from app.books import (parse_book, search_books, cover_url, book_details, book_genres, taste_profile, recommend,
-                       max_pages, books_i_can_finish, BookSearchError, DEFAULT_PAGES)
+                       favorite_genres_first, max_pages, books_i_can_finish, BookSearchError, DEFAULT_PAGES)
 from conftest import load_mock_data
 
 HAIL_MARY_DOCS = load_mock_data("search_hail_mary.json")["docs"]
@@ -163,6 +163,28 @@ def test_recommend(fake_api):
 def test_recommend_empty_list(fake_api):
     assert recommend([]) == []
     assert len(fake_api.calls) == 0
+
+
+def test_favorite_genres_first():
+    reading_list = make_reading_list()  # Fantasy, Memoir & Biography, Self-Help, Business, Science Fiction
+    genres = favorite_genres_first(reading_list, ["Romance", "Fantasy"])
+    # the picked genres go first, then the list's genres (without repeating Fantasy)
+    assert genres[0:2] == ["Romance", "Fantasy"]
+    assert len(genres) == 6
+    assert genres.count("Fantasy") == 1
+
+    assert favorite_genres_first([], ["History"]) == ["History"]
+    assert favorite_genres_first([]) == []
+
+
+def test_recommend_with_favorite_genres(fake_api):
+    fake_api.respond_with("search_scifi_short.json")
+    # an empty reading list still gets recommendations if the user picked genres
+    recs = recommend([], favorite_genres=["Romance"])
+    assert len(fake_api.calls) == 1
+    assert 'subject:"romance"' in fake_api.calls[0]["q"]
+    assert len(recs) == 2
+    assert recs[0]["because_you_like"] == "Romance"
 
 
 def test_max_pages():

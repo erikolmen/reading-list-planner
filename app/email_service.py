@@ -120,12 +120,12 @@ def send_email(recipient, subject, html):
         raise EmailError("Couldn't send the email. Please try again in a minute.") from err
 
 
-def first_recommendation(reading_list):
+def first_recommendation(reading_list, favorite_genres=None):
     """
     Returns: (dict) one recommended book in the user's top genre, or None if we couldn't find one
     """
     try:
-        recs = recommend(reading_list, top_genres=1, per_genre=1)  # only 1 search, so it's quick
+        recs = recommend(reading_list, favorite_genres, top_genres=1, per_genre=1)  # only 1 search, so it's quick
     except BookSearchError:
         return None  # the email still works without a recommendation
     if len(recs) == 0:
@@ -141,7 +141,8 @@ if __name__ == "__main__":
     settings = load_settings()
 
     subject, html = build_weekly_email(reading_list, load_log(), settings["minutes_per_day"],
-                                       settings["minutes_per_page"], first_recommendation(reading_list))
+                                       settings["minutes_per_page"],
+                                       first_recommendation(reading_list, settings["favorite_genres"]))
     print("SUBJECT:", subject)
     print(html)
 

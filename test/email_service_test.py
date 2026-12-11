@@ -105,6 +105,10 @@ def test_first_recommendation(fake_api):
     assert len(fake_api.calls) == 1  # only searching the top genre
     assert rec["because_you_like"] == "Science Fiction"
 
+    # a genre the user picked comes before the genres on their list
+    rec = first_recommendation([book], favorite_genres=["Fantasy"])
+    assert rec["because_you_like"] == "Fantasy"
+
 
 def test_first_recommendation_api_down(fake_api, connection_error):
     fake_api.respond_with(connection_error)

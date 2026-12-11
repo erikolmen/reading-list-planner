@@ -23,6 +23,7 @@ def test_load_when_nothing_saved(data_folder):
     assert settings["minutes_per_page"] == DEFAULT_SETTINGS["minutes_per_page"]
     assert settings["goal_books"] == DEFAULT_SETTINGS["goal_books"]
     assert settings["goal_date"] == date.today() + timedelta(days=45)
+    assert settings["favorite_genres"] == []
 
 
 def test_save_and_load_reading_list(data_folder):
@@ -44,9 +45,18 @@ def test_save_empty_reading_list(data_folder):
 
 
 def test_save_and_load_settings(data_folder):
-    settings = {"minutes_per_day": 45, "minutes_per_page": 2.0, "goal_books": 6, "goal_date": date(2027, 3, 1)}
+    settings = {"minutes_per_day": 45, "minutes_per_page": 2.0, "goal_books": 6, "goal_date": date(2027, 3, 1),
+                "favorite_genres": ["Fantasy", "Mystery & Thriller"]}
     save_settings(settings)
     assert load_settings() == settings
+
+
+def test_load_settings_skips_unknown_genres(data_folder):
+    # a genre that isn't in our GENRES list anymore just gets left out
+    settings = {"minutes_per_day": 30, "minutes_per_page": 1.5, "goal_books": 4, "goal_date": date(2027, 3, 1),
+                "favorite_genres": ["Fantasy", "Westerns"]}
+    save_settings(settings)
+    assert load_settings()["favorite_genres"] == ["Fantasy"]
 
 
 def test_save_and_load_log(data_folder):
