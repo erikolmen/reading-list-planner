@@ -10,6 +10,8 @@ import json
 import os
 from datetime import date, timedelta
 
+from app.books import GENRES
+
 # 2. FOLLOWED BY ANY CONSTANTS
 
 BOOK_COLUMNS = ["key", "title", "author", "year", "pages", "pages_estimated", "rating", "num_ratings",
@@ -20,6 +22,7 @@ DEFAULT_SETTINGS = {
     "minutes_per_page": 1.5,
     "goal_books": 4,
     "goal_days": 45,  # the default goal date is 45 days from today
+    "favorite_genres": [],  # none picked yet
 }
 
 # 3. FUNCTIONS
@@ -86,7 +89,7 @@ def load_reading_list():
 def save_settings(settings):
     """
     Params: settings (dict) like {"minutes_per_day": 30, "minutes_per_page": 1.5, "goal_books": 4,
-        "goal_date": date(2027, 1, 21)}
+        "goal_date": date(2027, 1, 21), "favorite_genres": ["Fantasy"]}
     """
     settings_to_save = dict(settings)
     settings_to_save["goal_date"] = settings["goal_date"].isoformat()  # dates can't go in JSON directly
@@ -103,6 +106,7 @@ def load_settings():
         "minutes_per_page": DEFAULT_SETTINGS["minutes_per_page"],
         "goal_books": DEFAULT_SETTINGS["goal_books"],
         "goal_date": date.today() + timedelta(days=DEFAULT_SETTINGS["goal_days"]),
+        "favorite_genres": list(DEFAULT_SETTINGS["favorite_genres"]),
     }
 
     filepath = data_filepath("settings.json")
@@ -114,6 +118,10 @@ def load_settings():
                 settings[setting_name] = saved[setting_name]
         if "goal_date" in saved:
             settings["goal_date"] = date.fromisoformat(saved["goal_date"])
+        # only keeping genres that are still in our list (in case we rename one later)
+        for genre in saved.get("favorite_genres", []):
+            if genre in GENRES:
+                settings["favorite_genres"].append(genre)
 
     return settings
 

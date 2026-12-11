@@ -26,7 +26,7 @@ def test_build_weekly_email():
     subject, html = build_weekly_email(READING_LIST, LOG, 30, 1.5, today=TODAY)
     assert subject == "Your reading plan for the week of Dec 7, 2026"
     assert "<b>30 minutes</b> (about 20 pages) a day" in html
-    assert "<b>3 days</b> reading streak" in html
+    assert "You've read <b>3 days in a row</b>" in html
 
     # only Project Hail Mary is this week (Dec 7 - Dec 31), and it doesn't finish this week
     assert "<b>Project Hail Mary</b> by Andy Weir: Dec 7, 2026 to Dec 31, 2026" in html
@@ -67,13 +67,20 @@ def test_build_weekly_email_escapes_titles():
 def test_send_email(fake_gmail):
     send_email("  reader@georgetown.edu ", "Test Subject", "<p>Hello</p>")
     assert fake_gmail.server == "smtp.gmail.com"
-    assert fake_gmail.logins == [("our.app@gmail.com", "fake app password")]
+    assert fake_gmail.logins == [("our.app@gmail.com", "fakeapppassword")]  # the spaces get taken out
 
     message = fake_gmail.sent[0]
     assert message["To"] == "reader@georgetown.edu"
     assert message["From"] == "our.app@gmail.com"
     assert message["Subject"] == "Test Subject"
     assert message.get_content_type() == "text/html"
+
+
+def test_send_email_password_with_spaces(fake_gmail, monkeypatch):
+    # google shows app passwords with spaces, so it's easy to paste them in that way
+    monkeypatch.setenv("GMAIL_APP_PASSWORD", "abcd efgh ijkl mnop")
+    send_email("reader@georgetown.edu", "Test Subject", "<p>Hello</p>")
+    assert fake_gmail.logins == [("our.app@gmail.com", "abcdefghijklmnop")]
 
 
 def test_send_email_invalid_address(fake_gmail):
@@ -104,6 +111,10 @@ def test_first_recommendation(fake_api):
     rec = first_recommendation([book])
     assert len(fake_api.calls) == 1  # only searching the top genre
     assert rec["because_you_like"] == "Science Fiction"
+
+    # a genre the user picked comes before the genres on their list
+    rec = first_recommendation([book], favorite_genres=["Fantasy"])
+    assert rec["because_you_like"] == "Fantasy"
 
 
 def test_first_recommendation_api_down(fake_api, connection_error):

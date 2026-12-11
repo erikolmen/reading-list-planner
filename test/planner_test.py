@@ -5,7 +5,8 @@ from datetime import date, timedelta
 import pytest
 
 from app.planner import (pages_per_day, hours_to_read, add_book, remove_book, plan_schedule,
-                         check_goal, streak_stats, log_summary, books_this_week, nice_date, days_text)
+                         check_goal, streak_stats, log_summary, log_entries, books_this_week, nice_date,
+                         days_text, books_text)
 
 START = date(2026, 12, 7)
 
@@ -35,6 +36,11 @@ def test_days_text():
     assert days_text(1) == "1 day"
     assert days_text(0) == "0 days"
     assert days_text(20) == "20 days"
+
+
+def test_books_text():
+    assert books_text(1) == "1 book"
+    assert books_text(4) == "4 books"
 
 
 def test_pages_per_day():
@@ -176,6 +182,17 @@ def test_log_summary():
     log = make_log([30, 25, 0, 40])
     assert log_summary(log, 30) == {"days_logged": 4, "total_minutes": 95, "goal_days": 2}
     assert log_summary({}, 30) == {"days_logged": 0, "total_minutes": 0, "goal_days": 0}
+
+
+def test_log_entries():
+    log = {date(2026, 12, 5): 40, date(2026, 12, 7): 5, date(2026, 12, 6): 15}
+    rows = log_entries(log, 30)
+    # newest first
+    assert [row["date"] for row in rows] == [date(2026, 12, 7), date(2026, 12, 6), date(2026, 12, 5)]
+    assert rows[0] == {"date": date(2026, 12, 7), "minutes": 5, "hit_goal": False, "counts_for_streak": False}
+    assert rows[1]["hit_goal"] is False and rows[1]["counts_for_streak"] is True
+    assert rows[2]["hit_goal"] is True
+    assert log_entries({}, 30) == []
 
 
 def test_books_this_week():

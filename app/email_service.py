@@ -72,7 +72,7 @@ def build_weekly_email(reading_list, log, minutes_per_day, minutes_per_page, rec
 
     current_streak = streak_stats(log, today=today)["current"]
     if current_streak > 0:
-        html += f"<p>🔥 You're on a <b>{days_text(current_streak)}</b> reading streak. Keep it going!</p>"
+        html += f"<p>🔥 You've read <b>{days_text(current_streak)} in a row</b>. Keep the streak going!</p>"
     else:
         html += "<p>🔥 Read at least 10 minutes today to start a new reading streak!</p>"
 
@@ -100,6 +100,8 @@ def send_email(recipient, subject, html):
     # getting these here (instead of at the top) so the tests can change them
     sender = os.getenv("GMAIL_ADDRESS")
     password = os.getenv("GMAIL_APP_PASSWORD")
+    if password:
+        password = password.replace(" ", "")  # google shows the app password with spaces, like "abcd efgh ijkl mnop"
     if not sender or not password:
         raise EmailError("Email isn't set up yet. Add GMAIL_ADDRESS and GMAIL_APP_PASSWORD to the .env file "
                          "(see the README).")
@@ -120,12 +122,12 @@ def send_email(recipient, subject, html):
         raise EmailError("Couldn't send the email. Please try again in a minute.") from err
 
 
-def first_recommendation(reading_list):
+def first_recommendation(reading_list, favorite_genres=None):
     """
     Returns: (dict) one recommended book in the user's top genre, or None if we couldn't find one
     """
     try:
-        recs = recommend(reading_list, top_genres=1, per_genre=1)  # only 1 search, so it's quick
+        recs = recommend(reading_list, favorite_genres, top_genres=1, per_genre=1)  # only 1 search, so it's quick
     except BookSearchError:
         return None  # the email still works without a recommendation
     if len(recs) == 0:
@@ -141,7 +143,8 @@ if __name__ == "__main__":
     settings = load_settings()
 
     subject, html = build_weekly_email(reading_list, load_log(), settings["minutes_per_day"],
-                                       settings["minutes_per_page"], first_recommendation(reading_list))
+                                       settings["minutes_per_page"],
+                                       first_recommendation(reading_list, settings["favorite_genres"]))
     print("SUBJECT:", subject)
     print(html)
 

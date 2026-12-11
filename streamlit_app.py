@@ -12,10 +12,11 @@ import plotly.express as px
 import streamlit as st
 
 from app.books import (search_books, cover_url, book_details, recommend, books_i_can_finish, max_pages,
-                       taste_profile, is_on_list, BookSearchError, GENRES)
+                       favorite_genres_first, is_on_list, BookSearchError, GENRES)
 from app.email_service import build_weekly_email, send_email, first_recommendation, EmailError
 from app.planner import (pages_per_day, add_book, remove_book, plan_schedule, check_goal,
-                         streak_stats, log_summary, nice_date, days_text, STREAK_MINIMUM)
+                         streak_stats, log_summary, log_entries, nice_date, days_text, books_text,
+                         STREAK_MINIMUM)
 from app.storage import (load_reading_list, save_reading_list, load_settings, save_settings,
                          load_log, save_log, log_minutes)
 
@@ -44,6 +45,7 @@ def save_current_settings():
         "minutes_per_page": st.session_state["minutes_per_page"],
         "goal_books": st.session_state["goal_books"],
         "goal_date": st.session_state["goal_date"],
+        "favorite_genres": st.session_state["favorite_genres"],
     })
 
 
@@ -82,7 +84,7 @@ def weekly_email():
     rec = st.session_state.get("email_rec")
     if "email_rec" not in st.session_state or (rec and is_on_list(rec, reading_list)):
         with st.spinner("Picking a book to recommend..."):
-            st.session_state["email_rec"] = first_recommendation(reading_list)
+            st.session_state["email_rec"] = first_recommendation(reading_list, st.session_state["favorite_genres"])
 
     return build_weekly_email(reading_list, log, st.session_state["minutes_per_day"],
                               st.session_state["minutes_per_page"], st.session_state["email_rec"])
@@ -98,7 +100,7 @@ def show_goal_check():
         st.error(f"{err} Change the goal in the sidebar.")
         return
 
-    goal_text = f"**Goal: {goal['books']} books by {nice_date(st.session_state['goal_date'])}.** "
+    goal_text = f"**Goal: {books_text(goal['books'])} by {nice_date(st.session_state['goal_date'])}.** "
     if goal["on_track"]:
         st.success(goal_text + f"You're on track to finish on {nice_date(goal['finish_date'])}, "
                    f"with {days_text(goal['days_difference'])} to spare! 🎉")
@@ -107,7 +109,7 @@ def show_goal_check():
                    f"{nice_date(goal['finish_date'])}, {days_text(goal['days_difference'])} late. "
                    f"You'd need about **{goal['minutes_needed']} minutes a day** to make it.")
     if goal["books"] < st.session_state["goal_books"]:
-        st.caption(f"(You only have {goal['books']} books on your list, so the goal check uses those.)")
+        st.caption(f"(You only have {books_text(goal['books'])} on your list, so the goal check uses those.)")
 
 
 def show_book_card(book, button_key, reason=None):
@@ -154,6 +156,11 @@ with st.sidebar:
                     key="goal_books", on_change=save_current_settings)
     st.date_input("Finish by", key="goal_date", on_change=save_current_settings)
 
+    st.subheader("❤️ Genres You Like")
+    st.multiselect("Pick a few", list(GENRES.keys()), key="favorite_genres", on_change=save_current_settings,
+                   placeholder="Choose genres",
+                   help="We use these (and the genres of the books on your list) to recommend books.")
+
 minutes_per_day = st.session_state["minutes_per_day"]
 minutes_per_page = st.session_state["minutes_per_page"]
 today = date.today()
@@ -161,10 +168,30 @@ today = date.today()
 # 5. MAIN PAGE
 
 st.title("📚 Reading List Planner")
-st.caption("Plan your reading by time, keep your streak going, and find books you can actually finish.")
+st.markdown("Tell us how much time you have to read each day, and we'll turn your reading list into a plan: "
+            "when you'll start and finish each book, whether you'll hit your reading goal, and what to read next.")
 
-find_tab, plan_tab, streak_tab, days_tab, recs_tab, email_tab = st.tabs(
-    ["🔍 Find Books", "📅 My Plan", "🔥 Streaks", "⏳ I Have X Days", "💡 For You", "📧 Weekly Email"])
+# opens by itself for new users (when the reading list is still empty)
+with st.expander("ℹ️ How it works", expanded=len(reading_list) == 0):
+    st.markdown("""
+1. **Set up your reading time** in the sidebar: how many minutes a day you can read, how fast you read,
+   a goal (like 4 books by a certain date), and the genres you like.
+2. **🔍 Find Books:** search millions of books from [Open Library](https://openlibrary.org) and add them to
+   your reading list.
+3. **📅 My Plan:** see the start and finish date for every book on your list, and whether you're on track for your
+   goal. If you're behind, it tells you how many minutes a day you'd need.
+4. **📖 Reading Log:** write down how many minutes you read each day. Read at least 10 minutes a day to keep your
+   streak going.
+5. **⏳ I Have X Days:** going on a trip or have a break coming up? Find well-reviewed books short enough to finish
+   in that time.
+6. **💡 For You:** get recommendations in the genres you like.
+7. **📧 Weekly Email:** get this week's plan sent to your inbox.
+
+Your reading list, settings, and reading log are saved, so they'll still be here next time you open the app.
+""")
+
+find_tab, plan_tab, log_tab, days_tab, recs_tab, email_tab = st.tabs(
+    ["🔍 Find Books", "📅 My Plan", "📖 Reading Log", "⏳ I Have X Days", "💡 For You", "📧 Weekly Email"])
 
 #
 # FIND BOOKS
@@ -252,17 +279,17 @@ with plan_tab:
         st.plotly_chart(fig)
 
 #
-# STREAKS
+# READING LOG
 #
 
-with streak_tab:
-    st.markdown(f"Log how many minutes you read each day. Any day with at least **{STREAK_MINIMUM} minutes** "
-                "counts toward your streak (and today doesn't break it until it's over).")
+with log_tab:
+    st.markdown(f"Keep track of how many minutes you read each day. Any day with at least **{STREAK_MINIMUM} "
+                "minutes** counts toward your streak (and today doesn't break it until it's over).")
 
     with st.form("log_form"):
         date_column, minutes_column = st.columns(2)
         date_column.date_input("Date", value=today, max_value=today, key="log_date",
-                           help="Logging the same date again replaces the minutes you entered before.")
+                               help="Logging the same date again replaces the minutes you entered before.")
         minutes_column.number_input("Minutes read", min_value=0, max_value=600, value=minutes_per_day, step=5,
                                     key="log_minutes")
         st.form_submit_button("Log reading", type="primary", on_click=save_reading)
@@ -282,6 +309,18 @@ with streak_tab:
     if len(log) == 0:
         st.info("No reading logged yet. Log today's reading above to start your streak!")
     else:
+        # THE LOG ITSELF (every day logged, newest first)
+        st.subheader("📋 Your Log")
+        table_rows = []
+        for entry in log_entries(log, minutes_per_day):
+            table_rows.append({
+                "Date": nice_date(entry["date"]),
+                "Minutes read": entry["minutes"],
+                "Hit daily goal": "✅" if entry["hit_goal"] else "",
+                "Counts for streak": "✅" if entry["counts_for_streak"] else "",
+            })
+        st.dataframe(pd.DataFrame(table_rows), hide_index=True)
+
         # READING LOG CHART (last 30 days, including days with nothing logged)
         chart_rows = []
         for days_ago in range(29, -1, -1):
@@ -297,7 +336,7 @@ with streak_tab:
 
         colors = {"hit daily goal": "#1f77b4", "counts for streak": "#9ecae1", "missed": "lightgray"}
         fig = px.bar(pd.DataFrame(chart_rows), x="date", y="minutes", color="status", color_discrete_map=colors,
-                     title="Your Reading Log (last 30 days)",
+                     title="Last 30 Days",
                      labels={"date": "Day", "minutes": "Minutes Read", "status": ""})
         fig.add_hline(y=minutes_per_day, line_dash="dash", annotation_text="daily goal")
         st.plotly_chart(fig)
@@ -315,7 +354,11 @@ with days_tab:
         days = days_column.number_input("How many days?", min_value=1, max_value=60, value=7, step=1)
         break_minutes = minutes_column.number_input("Minutes per day", min_value=5, max_value=600,
                                                     value=minutes_per_day, step=5)
-        genre_choice = genre_column.selectbox("Genre", ["Any genre"] + list(GENRES.keys()))
+        genre_options = ["Any genre"] + list(GENRES.keys())
+        default_genre = 0
+        if len(st.session_state["favorite_genres"]) > 0:
+            default_genre = genre_options.index(st.session_state["favorite_genres"][0])  # their first favorite
+        genre_choice = genre_column.selectbox("Genre", genre_options, index=default_genre)
         find_clicked = st.form_submit_button("Find books", type="primary")
 
     if find_clicked:
@@ -351,19 +394,18 @@ with days_tab:
 #
 
 with recs_tab:
-    genres = taste_profile(reading_list)
+    genres = favorite_genres_first(reading_list, st.session_state["favorite_genres"])
     if len(genres) == 0:
-        st.info("Add a few books to your reading list first, and we'll recommend books in the genres you like.")
+        st.info("Pick some genres you like in the sidebar (or add a few books to your reading list), "
+                "and we'll recommend books in those genres.")
     else:
-        genre_names = []
-        for genre, count in genres:
-            genre_names.append(genre)
-        st.markdown("Your reading list's genres: **" + ", ".join(genre_names) + "**")
+        st.markdown("Recommendations based on the genres you like and the books on your list: **"
+                    + ", ".join(genres[0:5]) + "**")
 
         if st.button("Get recommendations", type="primary"):
             try:
                 with st.spinner("Finding top rated books in your genres (this takes a few seconds)..."):
-                    st.session_state["recs"] = recommend(reading_list)
+                    st.session_state["recs"] = recommend(reading_list, st.session_state["favorite_genres"])
                 st.session_state["recs_error"] = None
             except BookSearchError as err:
                 st.session_state["recs_error"] = str(err)

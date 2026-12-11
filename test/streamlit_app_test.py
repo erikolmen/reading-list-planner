@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from streamlit.testing.v1 import AppTest
 
 from app.books import parse_book
-from app.storage import save_reading_list, load_reading_list, load_log
+from app.storage import save_reading_list, load_reading_list, load_log, load_settings
 from conftest import load_mock_data
 
 HAIL_MARY_BOOK = parse_book(load_mock_data("search_hail_mary.json")["docs"][0])
@@ -50,6 +50,8 @@ def test_app_loads(data_folder):
     assert app.title[0].value == "📚 Reading List Planner"
     assert "Your reading list is empty" in all_text(app.info)
     assert "No reading logged yet" in all_text(app.info)
+    assert "Reading Log" in all_text(app.markdown)  # in the "How it works" section
+    assert app.expander[0].label == "ℹ️ How it works"
 
     # default settings in the sidebar
     assert app.slider(key="minutes_per_day").value == 30
@@ -128,6 +130,12 @@ def test_log_reading(data_folder):
     assert load_log() == {date.today(): 25}
     assert "1 day 🔥" in [metric.value for metric in app.metric]
 
+    # the log table shows the day we just logged
+    log_table = app.dataframe[0].value
+    assert log_table["Minutes read"][0] == 25
+    assert log_table["Hit daily goal"][0] == ""  # 25 is less than the default goal of 30
+    assert log_table["Counts for streak"][0] == "✅"
+
 
 def test_x_days_tab(data_folder, fake_api):
     fake_api.respond_with("search_scifi_short.json")
@@ -144,7 +152,7 @@ def test_for_you_tab(data_folder, fake_api):
     fake_api.respond_with("search_scifi_short.json")
     save_reading_list([HAIL_MARY_BOOK])
     app = start_app()
-    assert "Your reading list's genres: **Science Fiction**" in all_text(app.markdown)
+    assert "the books on your list: **Science Fiction**" in all_text(app.markdown)
     click(app, "Get recommendations")
     assert not app.exception
     assert "Because you like Science Fiction" in all_text(app.caption)
@@ -152,7 +160,23 @@ def test_for_you_tab(data_folder, fake_api):
 
 def test_for_you_tab_empty_list(data_folder):
     app = start_app()
-    assert "Add a few books to your reading list first" in all_text(app.info)
+    assert "Pick some genres you like in the sidebar" in all_text(app.info)
+
+
+def test_favorite_genres(data_folder, fake_api):
+    fake_api.respond_with("search_scifi_short.json")
+    app = start_app()
+    app.multiselect(key="favorite_genres").select("Fantasy").run()
+    assert load_settings()["favorite_genres"] == ["Fantasy"]  # saved
+
+    # the For You tab works now, even with an empty reading list
+    assert "**Fantasy**" in all_text(app.markdown)
+    click(app, "Get recommendations")
+    assert 'subject:"fantasy"' in fake_api.calls[0]["q"]
+    assert "Because you like Fantasy" in all_text(app.caption)
+
+    # and the X days finder starts on their favorite genre
+    assert app.selectbox[0].value == "Fantasy"
 
 
 def test_weekly_email_tab(data_folder, fake_api, fake_gmail):

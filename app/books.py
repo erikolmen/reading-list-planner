@@ -188,21 +188,41 @@ def is_on_list(book, reading_list):
     return False
 
 
-def recommend(reading_list, top_genres=5, per_genre=2):
+def favorite_genres_first(reading_list, favorite_genres=None):
+    """
+    Combines the genres the user picked with the genres of the books on their list.
+
+    Params:
+        reading_list (list of dict) the user's books
+        favorite_genres (list of str) optional, the genres they picked in the sidebar, like ["Fantasy"]
+
+    Returns: (list of str) the genres they picked first, then the most common genres on their list
+    """
+    genres = []
+    for genre in favorite_genres or []:
+        genres.append(genre)
+    for genre, count in taste_profile(reading_list):
+        if genre not in genres:
+            genres.append(genre)
+    return genres
+
+
+def recommend(reading_list, favorite_genres=None, top_genres=5, per_genre=2):
     """
     Finds highly rated books in the user's top genres that aren't already on their list.
 
     Params:
         reading_list (list of dict) the user's books
-        top_genres (int) how many of the user's genres to use
+        favorite_genres (list of str) optional, the genres they picked in the sidebar (these go first)
+        top_genres (int) how many genres to use
         per_genre (int) how many books to recommend for each genre
 
     Returns: (list of dict) the recommended books, each with a "because_you_like" genre
     """
     recs = []
-    genres = taste_profile(reading_list)[0:top_genres]
+    genres = favorite_genres_first(reading_list, favorite_genres)[0:top_genres]
 
-    for genre, count in genres:
+    for genre in genres:
         if len(recs) > 0:
             time.sleep(1)  # waiting a second between requests so we don't overload the free API
 
